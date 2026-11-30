@@ -1,5 +1,5 @@
 {
-  "source": "OneKey MLS export office_active_listings_2026-11-09.csv (Realty Advisors Inc office actives), 2026-11-09; team listings excluded",
+  "source": "OneKey MLS export office-active-2026-11-30.csv (Realty Advisors Inc office actives), exported 2026-11-30; team listings excluded",
   "listings": [
     {
       "mls": "1032257",
@@ -27,7 +27,7 @@
       "address": "1837 Dogwood Lane",
       "town": "Seaford",
       "county": "Nassau",
-      "listPrice": 1549999,
+      "listPrice": 1479999,
       "beds": 5,
       "baths": 4.0,
       "side": "office",
@@ -57,68 +57,9 @@
         "Joseph C. Buckley"
       ],
       "listAgent": "Joseph C. Buckley",
-      "description": "Stunning 4-Bedroom Home with Chef\u2019s Kitchen & Resort-Style Backyard! Welcome to this elegant 4-bedroom, 3 full-bathroom home that perfectly blends luxury, comfort, and functionality. From the moment you step into the grand entryway with gleaming granite floors and a custom staircase, you'll know this is a home like no other. The spacious primary suite features a luxurious en-suite bathroom, offering a private, spa-like retreat. At the heart of the home is a true chef\u2019s kitchen, thoughtfully designed with high-end appliances, a large granite island, and custom cabinetry\u2014perfect for both everyday cooking and entertaining. The adjoining living space is warm and inviting, centered around a wood-burning fireplace that adds charm and comfort. Step outside and discover your own private oasis: an in-ground heated saltwater pool, a covered patio, and a beautifully landscaped, entertainer\u2019s dream yard\u2014ideal for hosting, relaxing, or enjoying quiet evenings at home. This home offers luxury living with all the right touches, inside and out. Schedule your private showing today and experience the lifestyle this exceptional property has to offer!",
+      "description": "Stunning 4-Bedroom Home with Chef’s Kitchen & Resort-Style Backyard! Welcome to this elegant 4-bedroom, 3 full-bathroom home that perfectly blends luxury, comfort, and functionality. From the moment you step into the grand entryway with gleaming granite floors and a custom staircase, you'll know this is a home like no other. The spacious primary suite features a luxurious en-suite bathroom, offering a private, spa-like retreat. At the heart of the home is a true chef’s kitchen, thoughtfully designed with high-end appliances, a large granite island, and custom cabinetry—perfect for both everyday cooking and entertaining. The adjoining living space is warm and inviting, centered around a wood-burning fireplace that adds charm and comfort. Step outside and discover your own private oasis: an in-ground heated saltwater pool, a covered patio, and a beautifully landscaped, entertainer’s dream yard—ideal for hosting, relaxing, or enjoying quiet evenings at home. This home offers luxury living with all the right touches, inside and out. Schedule your private showing today and experience the lifestyle this exceptional property has to offer!",
       "photos": [
         "/listings/office/1001667/00"
-      ]
-    },
-    {
-      "mls": "1068620",
-      "status": "Active",
-      "address": "1476 Wagner Street",
-      "town": "Wantagh",
-      "county": "Nassau",
-      "listPrice": 774999,
-      "beds": 3,
-      "baths": 2.0,
-      "side": "office",
-      "listAgent": "Laura Dupkin Memisha SRES RENE",
-      "listAgents": [
-        "Laura Dupkin Memisha"
-      ],
-      "propertyType": "Residential",
-      "description": null,
-      "photos": []
-    },
-    {
-      "mls": "1053264",
-      "status": "Active",
-      "side": "office",
-      "propertyType": "Residential",
-      "address": "29 Suffolk Road Unit #A",
-      "town": "Massapequa",
-      "county": "Nassau",
-      "listPrice": 759999,
-      "beds": 4,
-      "baths": 2.0,
-      "listAgents": [
-        "Jordan Destefano",
-        "Petar Lazic"
-      ],
-      "listAgent": "Jordan Destefano & Petar Lazic",
-      "description": "So, folks...We found the one, and it's right here on suffolk rd! Welcome to this 4 bedroom 2 bathroom home in the highly sought after nassau shores section of massapequa! This home offers a potential mother-daughter setup with proper permits, giving you the flexibility for extended family or additional living space. The first floor bathroom has been renovated...The home has upgraded 200-amp electric, central air conditioning and gas heating, with the boiler and hot water heater both replaced in 2019 and this home is in flood zone x!! Residents enjoy easy access to bayfront park, peninsula golf course, and waterfront scenery, all within a neighborhood atmosphere that has made nassau shores one of massapequa's most sought after places to call home!",
-      "photos": [
-        "/listings/office/1053264/00"
-      ]
-    },
-    {
-      "mls": "1064737",
-      "status": "Active",
-      "side": "office",
-      "propertyType": "Residential",
-      "address": "5 Thistle Lane",
-      "town": "Wantagh",
-      "county": "Nassau",
-      "listPrice": 749999,
-      "beds": 3,
-      "baths": 2.0,
-      "listAgents": [
-        "Caterina L. Ambrosio"
-      ],
-      "listAgent": "Caterina L. Ambrosio",
-      "description": "One look at this beauty on thistle will surely make you whistle..3/4 bedroom fully dormered colonial set on parklike private oversized property..Updated eat in kitchen..Large formal dining room for those who like to do the holidays with large windows and tons of natural light..Primary bedroom has 2 closets and a separate bonus room with a closet can be used as a nursery, office, gym, or make a walk in closet..Two more large bedrooms..Sliders to gorgeous private yard with patio..Updated heating system..Above ground oil tank..5 zone igs..Pvc fence 3 yrs old..Full attic..Carport can be used as covered patio..Taxes with star $12,619.53..",
-      "photos": [
-        "/listings/office/1064737/00"
       ]
     },
     {
@@ -163,26 +104,6 @@
       ]
     },
     {
-      "mls": "1060365",
-      "status": "Active",
-      "side": "office",
-      "propertyType": "Residential",
-      "address": "162 Laurel Lane",
-      "town": "Wantagh",
-      "county": "Nassau",
-      "listPrice": 579999,
-      "beds": 2,
-      "baths": 2.0,
-      "listAgents": [
-        "Laura Dupkin Memisha"
-      ],
-      "listAgent": "Laura Dupkin Memisha",
-      "description": "No need to argue and no need to quarrel....You dream condo is waiting for you right here on laurel....Super 2 bedroom...1.5 bath condo in the most desirable willowood condo development....Close to shopping and public transportation....Updated skylit granite eat-in-kitchen with ceramic tile flooring....Spacious living room and dining room...Central air and bioler serviced yearly...Central air filters just recently changed....Spacious bedrooms....Private deck patio in the back....Amenities include in ground outdoor pool...Tennis courts...Playground...Clubhouse...Fitness area....Parking spot assigned and plenty of parking in this development....Low maintenace of $566 a month....Taxes with basic star exemption would be under $12,000 approximately....This opportunity doesn't come along often....Please verify all information independently....",
-      "photos": [
-        "/listings/office/1060365/00"
-      ]
-    },
-    {
       "mls": "1002616",
       "status": "Active",
       "side": "office",
@@ -201,6 +122,42 @@
       "photos": [
         "/listings/office/1002616/00"
       ]
+    },
+    {
+      "mls": "1075794",
+      "status": "Active",
+      "address": "149 N Hickory Street",
+      "town": "Massapequa",
+      "county": "Nassau",
+      "listPrice": 1249999,
+      "beds": 4,
+      "baths": 3.0,
+      "side": "office",
+      "listAgent": "Laura Dupkin Memisha SRES RENE",
+      "listAgents": [
+        "Laura Dupkin Memisha"
+      ],
+      "propertyType": "Residential",
+      "description": null,
+      "photos": []
+    },
+    {
+      "mls": "1075606",
+      "status": "Active",
+      "address": "147 N Hickory Street",
+      "town": "Massapequa",
+      "county": "Nassau",
+      "listPrice": 1249999,
+      "beds": 4,
+      "baths": 3.0,
+      "side": "office",
+      "listAgent": "Laura Dupkin Memisha SRES RENE",
+      "listAgents": [
+        "Laura Dupkin Memisha"
+      ],
+      "propertyType": "Residential",
+      "description": null,
+      "photos": []
     }
   ]
 }
