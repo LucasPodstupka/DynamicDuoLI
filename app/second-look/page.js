@@ -42,12 +42,36 @@ const PAINS = [
 ];
 
 const FIXES = [
-  ["They posted it on the MLS and did nothing else.", "We film a room-by-room walkthrough video and post it on Instagram, @dynamicduoli. When a buyer comments the keyword on the video, we automatically send them the listing details. Your home gets in front of buyers on their phones, not just on the MLS."],
-  ["The process felt chaotic and unorganized.", "You get a written launch plan with dates. Photos, video, live date, first open house, first review of results. You always know what's next."],
-  ["They did not have a clear strategy.", "We sit down with you before anything goes live. Price, timing, who we're targeting, and how we'll know it's working. Then we write it down."],
-  ["Your realtor didn't communicate.", "Every week you get a report. Calls, showings, agent feedback, and video views. Same day each week, so you don't have to chase us. This is on every listing."],
-  ["You were never given feedback.", "Feedback from every showing comes back to you, good or bad, in the weekly report."],
-  ["They kept saying the price was the problem, with no evidence.", "We show you the comps side by side. Same size, same area, same condition, what sold and what didn't. If the price has to move, you'll see exactly why. If it doesn't, we'll say that too."],
+  {
+    title: "The best photos on Long Island",
+    answers: "They posted it on the MLS and did nothing else.",
+    body: "We vetted over 40 photographers to find the best on Long Island. Every home gets professional photos, inside and out, plus drone shots and real sunset twilight photos. The twilight shots are shot at sunset and never edited in.",
+  },
+  {
+    title: "Instagram walkthroughs, pushed to Long Island",
+    answers: "They posted it on the MLS and did nothing else.",
+    body: "We film a quick speed tour and a full room-by-room walkthrough for @dynamicduoli. Our videos have been viewed hundreds of thousands of times by people already watching Long Island homes. When a buyer comments the keyword on the video, we automatically send the listing details straight to their phone.",
+  },
+  {
+    title: "City agents hear about your home",
+    answers: "They posted it on the MLS and did nothing else.",
+    body: "We run email campaigns to New York City realtors who aren't on our MLS. A lot of city buyers are moving out to Long Island, and this puts your home in front of them.",
+  },
+  {
+    title: "Your neighborhood hears first",
+    answers: "They posted it on the MLS and did nothing else.",
+    body: "Before your home goes live, we mail the neighborhood around it, so the mailers land on launch day. Neighbors often know someone looking to move onto the block, and this gives them the first heads up.",
+  },
+  {
+    title: "You always know what's happening",
+    answers: "Your realtor didn't communicate. You never knew how many calls came in or got feedback.",
+    body: "We track every person who walks through an open house and every agent who shows the home. Every week you get a report with calls, showings, feedback from each showing, and video views, on the same day each week. If momentum slows, we reverse prospect and reach out to the agents with matching buyers.",
+  },
+  {
+    title: "A plan, real comps, and a team of three",
+    answers: "Chaotic process. No clear strategy. Price blamed with no evidence.",
+    body: "Before anything goes live, we sit down with you and put it in writing: price, timing, and a launch plan with dates. We show you the comps side by side, same size, same area, same condition. If the price has to move, you'll see exactly why. If it doesn't, we'll say that too. And you get three full-time agents working your listing for the price of one, so calls get answered and nothing falls through the cracks.",
+  },
 ];
 
 const FAQ = [
@@ -87,7 +111,7 @@ export default async function SecondLook({ searchParams }) {
         {/* 1. Hero */}
         <section className="sp-hero wrap sl-hero">
           {who && <span className="eyebrow sl-about">{`About ${who.address}`}</span>}
-          <h1 className="sp-title sl-title">You listed your house with a realtor, but the value wasn&rsquo;t there</h1>
+          <h1 className="sp-title sl-title">You listed your house with a realtor, but <em>the value wasn&rsquo;t there</em></h1>
           <p className="sp-lead wl-lead sl-lead">It&rsquo;s not your fault. And it&rsquo;s fixable.</p>
           <p className="wl-lead2">If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
           <Ctas />
@@ -104,18 +128,22 @@ export default async function SecondLook({ searchParams }) {
         </section>
 
         {/* 3. Here's what we do instead */}
-        <section className="sp-section wrap" id="instead">
-          <h2 className="sp-h2 wl-h2">Here&rsquo;s what we do instead</h2>
-          <p className="wl-sub">Every problem above has a fix. Here they are side by side.</p>
-          <div className="sl-fixes">
-            {FIXES.map(([pain, fix]) => (
-              <div className="sl-fix" key={pain}>
-                <p className="sl-pain">{pain}</p>
-                <p className="sl-ours">{fix}</p>
-              </div>
-            ))}
+        <section className="sl-band" id="instead">
+          <div className="wrap">
+            <span className="eyebrow sl-eyebrow-inv">Our process</span>
+            <h2 className="sp-h2 wl-h2 sl-h2-inv">Here&rsquo;s what we do instead</h2>
+            <p className="wl-sub sl-sub-inv">Every problem above has a fix. Here they are, one by one.</p>
+            <ol className="sl-fixes">
+              {FIXES.map((f) => (
+                <li className="sl-fix" key={f.title}>
+                  <h3 className="sl-fix-title">{f.title}</h3>
+                  <p className="sl-ours">{f.body}</p>
+                  <p className="sl-pain"><span>Fixes:</span> {f.answers}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="sp-cta"><a className="sp-btn sl-btn-inv" href="#review">Get a free second opinion</a></div>
           </div>
-          <div className="sp-cta"><a className="sp-btn" href="#review">Get a free second opinion</a></div>
         </section>
 
         {/* 4. Before and after */}
