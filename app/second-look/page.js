@@ -1,0 +1,237 @@
+import { SiteHeader, SiteFooter } from "../../components/SiteChrome";
+import ListingCard from "../../components/ListingCard";
+import DealRail from "../../components/DealRail";
+import { SlTracker, SlChecklist, SlForm } from "../../components/SecondLook";
+import { dealStats, shortMoney } from "../../lib/listings";
+import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
+import { lookupCode } from "../../lib/second-look";
+import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
+import STORIES from "../../data/second-look-stories.json";
+import "../site-pages.css";
+import "../listings/listings.css";
+import "../welcome/welcome.css";
+import "./second-look.css";
+
+// Hidden page for owners whose listing expired or was withdrawn with another agent.
+// Sent by personal text link only (?h=CODE). Not in the nav, footer or sitemap; never indexed.
+// The code is looked up here on the server, per request; only that one visitor's address and
+// first name reach the page. Title and share preview are the same for every link.
+export const dynamic = "force-dynamic";
+
+const TITLE = "Why didn't it sell? | Dynamic Duo LI";
+const DESC = "A free second opinion on your home sale, from Nick and Jeff.";
+export const metadata = {
+  title: TITLE,
+  description: DESC,
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+  alternates: { canonical: "/second-look" },
+  openGraph: { url: "/second-look", title: TITLE, description: DESC, siteName: "Dynamic Duo LI", type: "website", locale: "en_US", images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Dynamic Duo LI" }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og-image.png"] },
+};
+
+const NICK_TEL = "tel:+15164049544";
+const TEAM_TEL = "tel:+15168261111";
+
+const PAINS = [
+  "They posted it on the MLS and did nothing else.",
+  "The process felt chaotic and unorganized.",
+  "They did not have a clear strategy.",
+  "Your realtor didn't communicate.",
+  "You didn't know how many calls they were getting, and you were never given feedback.",
+  "They kept saying the price was the problem, with no evidence.",
+];
+
+const FIXES = [
+  ["They posted it on the MLS and did nothing else.", "We film a room-by-room walkthrough video and post it on Instagram, @dynamicduoli. When a buyer comments the keyword on the video, we automatically send them the listing details. Your home gets in front of buyers on their phones, not just on the MLS."],
+  ["The process felt chaotic and unorganized.", "You get a written launch plan with dates. Photos, video, live date, first open house, first review of results. You always know what's next."],
+  ["They did not have a clear strategy.", "We sit down with you before anything goes live. Price, timing, who we're targeting, and how we'll know it's working. Then we write it down."],
+  ["Your realtor didn't communicate.", "Every week you get a report. Calls, showings, agent feedback, and video views. Same day each week, so you don't have to chase us. This is on every listing."],
+  ["You were never given feedback.", "Feedback from every showing comes back to you, good or bad, in the weekly report."],
+  ["They kept saying the price was the problem, with no evidence.", "We show you the comps side by side. Same size, same area, same condition, what sold and what didn't. If the price has to move, you'll see exactly why. If it doesn't, we'll say that too."],
+];
+
+const FAQ = [
+  ["Can I relist right away?", "Once your agreement with the other agent has ended, yes. The better question is whether to relist the same way. We start with the free review, so you relaunch with a plan and not a repeat."],
+  ["Do I have to drop my price?", "Not automatically. We show you the comps side by side. If the price has to move, you'll see why and by how much. If it doesn't, we'll tell you that."],
+  ["What if I want to wait until spring?", "That can be a smart move, and we'll tell you if we think it is. The review is free either way. You can have the plan in hand and decide when to go."],
+  ["I'm still under contract with my agent. Can you help?", "We can't discuss listing your home until your agreement with them ends. When it does, we'd be glad to talk."],
+  ["Does the review cost anything?", "No. It's free, and there's no obligation to hire us."],
+];
+
+const TEAM_HTML = teamHtmlWithTitles();
+
+function Ctas() {
+  return (
+    <div className="sl-ctas">
+      <a className="sp-btn" href={NICK_TEL}>Call or text Nick: 516-404-9544</a>
+      <a className="sp-btn ghost" href="#review">Get a free second opinion</a>
+    </div>
+  );
+}
+
+export default async function SecondLook({ searchParams }) {
+  const who = await lookupCode(searchParams && searchParams.h);
+  const d = dealStats();
+  // Cards never show the MLS description, so leave it out of the page payload.
+  const card = ({ description, ...l }) => l;
+  const current = currentDeals().map(card);
+  const sold = recentSold().map(card);
+  const activeN = current.filter((l) => l.status === "Active").length;
+  const pendingN = current.length - activeN;
+  const stories = STORIES.stories.filter((s) => !s.hidden);
+  return (
+    <>
+      <SiteHeader />
+      <SlTracker code={who ? who.code : ""} />
+      <main className="sp wl sl" id="main">
+        {/* 1. Hero */}
+        <section className="sp-hero wrap sl-hero">
+          {who && <span className="eyebrow sl-about">{`About ${who.address}`}</span>}
+          <h1 className="sp-title sl-title">You listed your house with a realtor, but the value wasn&rsquo;t there</h1>
+          <p className="sp-lead wl-lead sl-lead">It&rsquo;s not your fault. And it&rsquo;s fixable.</p>
+          <p className="wl-lead2">If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
+          <Ctas />
+          <p className="sl-small">Or call the team line: <a href={TEAM_TEL}>516-826-1111</a></p>
+          {who && who.firstName && <p className="sl-hi">{`Hi ${who.firstName}. This page was made for you.`}</p>}
+        </section>
+
+        {/* 2. Sound familiar? */}
+        <section className="sp-section wrap" id="familiar">
+          <h2 className="sp-h2 wl-h2">Sound familiar?</h2>
+          <p className="wl-sub">Check off what happened to you.</p>
+          <SlChecklist items={PAINS} />
+          <p className="sl-close">If you checked even one, keep scrolling. This is the exact list we built our process around.</p>
+        </section>
+
+        {/* 3. Here's what we do instead */}
+        <section className="sp-section wrap" id="instead">
+          <h2 className="sp-h2 wl-h2">Here&rsquo;s what we do instead</h2>
+          <p className="wl-sub">Every problem above has a fix. Here they are side by side.</p>
+          <div className="sl-fixes">
+            {FIXES.map(([pain, fix]) => (
+              <div className="sl-fix" key={pain}>
+                <p className="sl-pain">{pain}</p>
+                <p className="sl-ours">{fix}</p>
+              </div>
+            ))}
+          </div>
+          <div className="sp-cta"><a className="sp-btn" href="#review">Get a free second opinion</a></div>
+        </section>
+
+        {/* 4. Before and after */}
+        {stories.length > 0 && (
+          <section className="sp-section wrap" id="stories">
+            <h2 className="sp-h2 wl-h2">Homes that came off the market, then sold with us.</h2>
+            <p className="wl-sub">These owners were where you might be right now. Here&rsquo;s what happened next.</p>
+            <div className="sl-stories">
+              {stories.map((s) => (
+                <article className="sl-story" key={s.id}>
+                  <h3 className="sl-story-addr">{s.address}, <span>{s.town}</span></h3>
+                  <dl>
+                    <dt>Before</dt><dd>{s.before}</dd>
+                    <dt>What we changed</dt><dd>{STORIES.changed}</dd>
+                    <dt>Result</dt><dd className="sl-result">{s.result}</dd>
+                  </dl>
+                </article>
+              ))}
+            </div>
+            <p className="sl-disclaimer">Sale figures come from the MLS. Your results will depend on your home, your price, and the market.</p>
+          </section>
+        )}
+
+        {/* 5. Proof: the same live blocks as /welcome */}
+        <section className="sp-section wrap sl-proof" id="proof">
+          <div className="sp-stats wl-stats sl-stats">
+            <div className="sp-stat"><b>{d.allTime.count}</b><span>Homes sold · since {d.allTime.since}</span></div>
+            <div className="sp-stat"><b>{shortMoney(d.allTime.volume)}</b><span>Sold volume · since {d.allTime.since}</span></div>
+            <div className="sp-stat"><b>{d.last12.count}</b><span>Homes sold · last 12 mo</span></div>
+            <div className="sp-stat"><b>{ZILLOW_REVIEWS}</b><span>Zillow reviews</span></div>
+          </div>
+        </section>
+
+        <section className="sp-section wrap" id="team">
+          <span className="eyebrow">Who we are</span>
+          <h2 className="sp-h2 wl-h2">Meet the Dynamic Duo.</h2>
+          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
+          <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
+        </section>
+
+        <div className="wl-ig" dangerouslySetInnerHTML={{ __html: IG_HTML.replace("<!--IG-EXPLAIN-->", IG_EXPLAIN) }} />
+
+        <section className="sp-section wrap" id="current">
+          <span className="eyebrow">Current deals</span>
+          <h2 className="sp-h2 wl-h2">On the market &amp; under contract</h2>
+          <p className="wl-sub">{activeN} active · {pendingN} pending, including buyers we&rsquo;re representing.</p>
+          <DealRail label="Current deals">{current.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
+        </section>
+
+        <section className="sp-section wrap" id="sold">
+          <span className="eyebrow">Past deals</span>
+          <h2 className="sp-h2 wl-h2">Recently sold</h2>
+          <p className="wl-sub">
+            {d.last12.count} homes and {shortMoney(d.last12.volume)} sold in the last 12 months; {d.allTime.count} homes and {shortMoney(d.allTime.volume)} since {d.allTime.since}.
+          </p>
+          <DealRail label="Recently sold homes">{sold.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
+          <div className="sp-cta"><a className="sp-btn ghost" href="/listings">See every listing and sale &rarr;</a></div>
+        </section>
+
+        <section className="sp-section wrap wl-reviews" id="reviews">
+          <span className="eyebrow">Client reviews</span>
+          <h2 className="sp-h2 wl-h2">In their words.</h2>
+          <p className="wl-sub">{ZILLOW_REVIEWS} Zillow reviews. A few recent notes, in their own words.</p>
+          <div className="wl-rv-grid">
+            {welcomeQuotes().map((q) => (
+              <figure className="wl-rv-card" key={q.who}>
+                <span className="wl-rv-stars" aria-label={`${q.rating} out of 5 stars`}>{"\u2605".repeat(Math.round(q.rating))}</span>
+                <blockquote>&ldquo;{q.quote}&rdquo;</blockquote>
+                <figcaption>{q.who}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="wl-rv-cta"><a className="sp-btn" href="/reviews">Read full reviews <span aria-hidden="true">&rarr;</span></a></div>
+        </section>
+
+        {/* 6. The offer + form */}
+        <section className="sp-section wrap" id="review">
+          <h2 className="sp-h2 wl-h2">Find out why it didn&rsquo;t sell. Free.</h2>
+          <p className="wl-sub sl-offer">We&rsquo;ll look at your old listing&rsquo;s photos, price history, and days on market. Then we&rsquo;ll show you what we&rsquo;d change. No pressure, no obligation.</p>
+          <div className="sl-get">
+            <p className="sl-get-h">What you get:</p>
+            <ul>
+              <li>A plain-English read on what held your listing back</li>
+              <li>Comps side by side, so you can judge the price yourself</li>
+              <li>A written plan with dates, if you want to try again</li>
+            </ul>
+          </div>
+          <p className="sl-note">If you&rsquo;re currently under a listing agreement with another agent, we can&rsquo;t talk about listing your home until it ends.</p>
+          <SlForm accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} code={who ? who.code : ""} address={who ? who.address : ""} firstName={who ? who.firstName : ""} />
+        </section>
+
+        {/* 7. FAQ */}
+        <section className="sp-section wrap" id="faq">
+          <h2 className="sp-h2 wl-h2">FAQ</h2>
+          <div className="sl-faq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* 8. Footer CTA */}
+        <section className="sp-section wrap sl-final" id="final">
+          <h2 className="sp-h2 wl-h2">Ready for a second opinion?</h2>
+          <Ctas />
+          <ul className="sl-contact">
+            <li>Team line: <a href={TEAM_TEL}>516-826-1111</a></li>
+            <li>Email: <a href="mailto:dynamicduoli@therealtyadvisors.com">dynamicduoli@therealtyadvisors.com</a></li>
+            <li>The Realty Advisors, 3341 Park Ave, Wantagh, NY</li>
+          </ul>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
