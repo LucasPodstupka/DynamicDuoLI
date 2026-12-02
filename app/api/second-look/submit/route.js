@@ -25,6 +25,7 @@ export async function POST(req) {
     phone: cell(phone),
     best_time: ["Morning", "Afternoon", "Evening", "Anytime"].includes(b.bestTime) ? b.bestTime : "",
     notes: cell(s(b.notes, 2000)),
+    checked: cell(s(b.checked, 1200)),
     bot: isBot(ua),
   };
   const ev = eventRow("form_submitted", b.code, req.headers);

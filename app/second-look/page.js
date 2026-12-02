@@ -1,7 +1,7 @@
 import { SiteHeader, SiteFooter } from "../../components/SiteChrome";
 import ListingCard from "../../components/ListingCard";
 import DealRail from "../../components/DealRail";
-import { SlTracker, SlChecklist, SlForm } from "../../components/SecondLook";
+import { SlTracker, SlFamiliar, SlTabs, SlForm } from "../../components/SecondLook";
 import { dealStats, shortMoney } from "../../lib/listings";
 import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
 import { lookupCode } from "../../lib/second-look";
@@ -33,12 +33,12 @@ const NICK_TEL = "tel:+15164049544";
 const TEAM_TEL = "tel:+15168261111";
 
 const PAINS = [
-  "They posted it on the MLS and did nothing else.",
-  "The process felt chaotic and unorganized.",
-  "They did not have a clear strategy.",
-  "Your realtor didn't communicate.",
-  "You didn't know how many calls they were getting, and you were never given feedback.",
-  "They kept saying the price was the problem, with no evidence.",
+  { pain: "They posted it on the MLS and did nothing else.", fix: "We vetted over 40 photographers, so your home gets pro photos, drone shots and real sunset twilight photos. Then a speed tour and a full walkthrough on @dynamicduoli, email blasts to New York City realtors, and neighborhood mailers that land on launch day." },
+  { pain: "The process felt chaotic and unorganized.", fix: "You get a written launch plan with exact dates for photos, video, live date, first open house and first review of results. You always know what's next." },
+  { pain: "They did not have a clear strategy.", fix: "Before anything goes live, we sit down with you on price, timing and who we're targeting, and write it all down. Three full-time agents work your listing for the price of one." },
+  { pain: "Your realtor didn't communicate.", fix: "Every listing gets a weekly report on the same day each week, so you never have to chase us. With three full-time agents, your calls get answered." },
+  { pain: "You didn't know how many calls they were getting, and you were never given feedback.", fix: "We track every open house visitor and every agent who shows the home, and feedback from each showing comes back to you in the weekly report. If momentum slows, we reverse prospect to agents with matching buyers." },
+  { pain: "They kept saying the price was the problem, with no evidence.", fix: "We show you the comps side by side, same size, same area, same condition, so you can see the math yourself. If the price has to move, you'll see exactly why." },
 ];
 
 const FIXES = [
@@ -103,6 +103,114 @@ export default async function SecondLook({ searchParams }) {
   const activeN = current.filter((l) => l.status === "Active").length;
   const pendingN = current.length - activeN;
   const stories = STORIES.stories.filter((s) => !s.hidden);
+  const tabs = [
+    {
+      id: "what",
+      label: "What we do",
+      content: (
+        <div className="sl-sec" id="instead">
+          <h2 className="sp-h2 wl-h2">Here&rsquo;s what we do instead</h2>
+          <p className="wl-sub">Every problem above has a fix. Here they are, one by one.</p>
+          <ol className="sl-fixes">
+            {FIXES.map((f) => (
+              <li className="sl-fix" key={f.title}>
+                <h3 className="sl-fix-title">{f.title}</h3>
+                <p className="sl-ours">{f.body}</p>
+                <p className="sl-pain"><span>Fixes:</span> {f.answers}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="sp-cta"><a className="sp-btn" href="#review">Get a free second opinion</a></div>
+        </div>
+      ),
+    },
+    ...(stories.length > 0 ? [{
+      id: "stories",
+      label: "Before & after",
+      content: (
+        <div className="sl-sec" id="stories">
+          <h2 className="sp-h2 wl-h2">Homes that came off the market, then sold with us.</h2>
+          <p className="wl-sub">These owners were where you might be right now. Here&rsquo;s what happened next.</p>
+          <div className="sl-stories">
+            {stories.map((s) => (
+              <article className="sl-story" key={s.id}>
+                <h3 className="sl-story-addr">{s.address}, <span>{s.town}</span></h3>
+                <dl>
+                  <dt>Before</dt><dd>{s.before}</dd>
+                  <dt>What we changed</dt><dd>{STORIES.changed}</dd>
+                  <dt>Result</dt><dd className="sl-result">{s.result}</dd>
+                </dl>
+              </article>
+            ))}
+          </div>
+          <p className="sl-disclaimer">Sale figures come from the MLS. Your results will depend on your home, your price, and the market.</p>
+        </div>
+      ),
+    }] : []),
+    {
+      id: "videos",
+      label: "Walkthroughs",
+      content: <div className="wl-ig sl-ig" id="instagram" dangerouslySetInnerHTML={{ __html: IG_HTML.replace("<!--IG-EXPLAIN-->", IG_EXPLAIN) }} />,
+    },
+    {
+      id: "team",
+      label: "Meet the team",
+      content: (
+        <div className="sl-sec" id="team">
+          <div className="sp-stats wl-stats sl-stats">
+            <div className="sp-stat"><b>{d.allTime.count}</b><span>Homes sold · since {d.allTime.since}</span></div>
+            <div className="sp-stat"><b>{shortMoney(d.allTime.volume)}</b><span>Sold volume · since {d.allTime.since}</span></div>
+            <div className="sp-stat"><b>{d.last12.count}</b><span>Homes sold · last 12 mo</span></div>
+            <div className="sp-stat"><b>{ZILLOW_REVIEWS}</b><span>Zillow reviews</span></div>
+          </div>
+          <h2 className="sp-h2 wl-h2 sl-after-stats">Meet the Dynamic Duo.</h2>
+          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
+          <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
+        </div>
+      ),
+    },
+    {
+      id: "deals",
+      label: "Listings & sold",
+      content: (
+        <div className="sl-sec">
+          <div id="current">
+            <h2 className="sp-h2 wl-h2">On the market &amp; under contract</h2>
+            <p className="wl-sub">{activeN} active · {pendingN} pending, including buyers we&rsquo;re representing.</p>
+            <DealRail label="Current deals">{current.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
+          </div>
+          <div id="sold" className="sl-sold">
+            <h2 className="sp-h2 wl-h2">Recently sold</h2>
+            <p className="wl-sub">
+              {d.last12.count} homes and {shortMoney(d.last12.volume)} sold in the last 12 months; {d.allTime.count} homes and {shortMoney(d.allTime.volume)} since {d.allTime.since}.
+            </p>
+            <DealRail label="Recently sold homes">{sold.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
+            <div className="sp-cta"><a className="sp-btn ghost" href="/listings">See every listing and sale &rarr;</a></div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "reviews",
+      label: "Reviews",
+      content: (
+        <div className="sl-sec wl-reviews" id="reviews">
+          <h2 className="sp-h2 wl-h2">In their words.</h2>
+          <p className="wl-sub">{ZILLOW_REVIEWS} Zillow reviews. A few recent notes, in their own words.</p>
+          <div className="wl-rv-grid">
+            {welcomeQuotes().map((q) => (
+              <figure className="wl-rv-card" key={q.who}>
+                <span className="wl-rv-stars" aria-label={`${q.rating} out of 5 stars`}>{"\u2605".repeat(Math.round(q.rating))}</span>
+                <blockquote>&ldquo;{q.quote}&rdquo;</blockquote>
+                <figcaption>{q.who}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="wl-rv-cta"><a className="sp-btn" href="/reviews">Read full reviews <span aria-hidden="true">&rarr;</span></a></div>
+        </div>
+      ),
+    },
+  ];
   return (
     <>
       <SiteHeader />
@@ -119,104 +227,17 @@ export default async function SecondLook({ searchParams }) {
           {who && who.firstName && <p className="sl-hi">{`Hi ${who.firstName}. This page was made for you.`}</p>}
         </section>
 
-        {/* 2. Sound familiar? */}
+        {/* 2. Sound familiar? + tailored reply */}
         <section className="sp-section wrap" id="familiar">
           <h2 className="sp-h2 wl-h2">Sound familiar?</h2>
           <p className="wl-sub">Check off what happened to you.</p>
-          <SlChecklist items={PAINS} />
-          <p className="sl-close">If you checked even one, keep scrolling. This is the exact list we built our process around.</p>
+          <SlFamiliar items={PAINS} />
         </section>
 
-        {/* 3. Here's what we do instead */}
-        <section className="sl-band" id="instead">
-          <div className="wrap">
-            <span className="eyebrow sl-eyebrow-inv">Our process</span>
-            <h2 className="sp-h2 wl-h2 sl-h2-inv">Here&rsquo;s what we do instead</h2>
-            <p className="wl-sub sl-sub-inv">Every problem above has a fix. Here they are, one by one.</p>
-            <ol className="sl-fixes">
-              {FIXES.map((f) => (
-                <li className="sl-fix" key={f.title}>
-                  <h3 className="sl-fix-title">{f.title}</h3>
-                  <p className="sl-ours">{f.body}</p>
-                  <p className="sl-pain"><span>Fixes:</span> {f.answers}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="sp-cta"><a className="sp-btn sl-btn-inv" href="#review">Get a free second opinion</a></div>
-          </div>
-        </section>
-
-        {/* 4. Before and after */}
-        {stories.length > 0 && (
-          <section className="sp-section wrap" id="stories">
-            <h2 className="sp-h2 wl-h2">Homes that came off the market, then sold with us.</h2>
-            <p className="wl-sub">These owners were where you might be right now. Here&rsquo;s what happened next.</p>
-            <div className="sl-stories">
-              {stories.map((s) => (
-                <article className="sl-story" key={s.id}>
-                  <h3 className="sl-story-addr">{s.address}, <span>{s.town}</span></h3>
-                  <dl>
-                    <dt>Before</dt><dd>{s.before}</dd>
-                    <dt>What we changed</dt><dd>{STORIES.changed}</dd>
-                    <dt>Result</dt><dd className="sl-result">{s.result}</dd>
-                  </dl>
-                </article>
-              ))}
-            </div>
-            <p className="sl-disclaimer">Sale figures come from the MLS. Your results will depend on your home, your price, and the market.</p>
-          </section>
-        )}
-
-        {/* 5. Proof: the same live blocks as /welcome */}
-        <section className="sp-section wrap sl-proof" id="proof">
-          <div className="sp-stats wl-stats sl-stats">
-            <div className="sp-stat"><b>{d.allTime.count}</b><span>Homes sold · since {d.allTime.since}</span></div>
-            <div className="sp-stat"><b>{shortMoney(d.allTime.volume)}</b><span>Sold volume · since {d.allTime.since}</span></div>
-            <div className="sp-stat"><b>{d.last12.count}</b><span>Homes sold · last 12 mo</span></div>
-            <div className="sp-stat"><b>{ZILLOW_REVIEWS}</b><span>Zillow reviews</span></div>
-          </div>
-        </section>
-
-        <section className="sp-section wrap" id="team">
-          <span className="eyebrow">Who we are</span>
-          <h2 className="sp-h2 wl-h2">Meet the Dynamic Duo.</h2>
-          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
-          <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
-        </section>
-
-        <div className="wl-ig" dangerouslySetInnerHTML={{ __html: IG_HTML.replace("<!--IG-EXPLAIN-->", IG_EXPLAIN) }} />
-
-        <section className="sp-section wrap" id="current">
-          <span className="eyebrow">Current deals</span>
-          <h2 className="sp-h2 wl-h2">On the market &amp; under contract</h2>
-          <p className="wl-sub">{activeN} active · {pendingN} pending, including buyers we&rsquo;re representing.</p>
-          <DealRail label="Current deals">{current.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
-        </section>
-
-        <section className="sp-section wrap" id="sold">
-          <span className="eyebrow">Past deals</span>
-          <h2 className="sp-h2 wl-h2">Recently sold</h2>
-          <p className="wl-sub">
-            {d.last12.count} homes and {shortMoney(d.last12.volume)} sold in the last 12 months; {d.allTime.count} homes and {shortMoney(d.allTime.volume)} since {d.allTime.since}.
-          </p>
-          <DealRail label="Recently sold homes">{sold.map((l, i) => <ListingCard key={l.mls} l={l} idx={i} />)}</DealRail>
-          <div className="sp-cta"><a className="sp-btn ghost" href="/listings">See every listing and sale &rarr;</a></div>
-        </section>
-
-        <section className="sp-section wrap wl-reviews" id="reviews">
-          <span className="eyebrow">Client reviews</span>
-          <h2 className="sp-h2 wl-h2">In their words.</h2>
-          <p className="wl-sub">{ZILLOW_REVIEWS} Zillow reviews. A few recent notes, in their own words.</p>
-          <div className="wl-rv-grid">
-            {welcomeQuotes().map((q) => (
-              <figure className="wl-rv-card" key={q.who}>
-                <span className="wl-rv-stars" aria-label={`${q.rating} out of 5 stars`}>{"\u2605".repeat(Math.round(q.rating))}</span>
-                <blockquote>&ldquo;{q.quote}&rdquo;</blockquote>
-                <figcaption>{q.who}</figcaption>
-              </figure>
-            ))}
-          </div>
-          <div className="wl-rv-cta"><a className="sp-btn" href="/reviews">Read full reviews <span aria-hidden="true">&rarr;</span></a></div>
+        {/* 3 to 5. One tabbed explorer instead of a long scroll */}
+        <section className="sp-section wrap" id="explore">
+          <span className="eyebrow">See how we work</span>
+          <SlTabs tabs={tabs} />
         </section>
 
         {/* 6. The offer + form */}

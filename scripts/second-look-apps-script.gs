@@ -21,7 +21,7 @@
 var TABS = {
   CODES: ['code', 'address', 'first_name', 'town', 'created'],
   OPENS: ['code', 'timestamp', 'event', 'user_agent_class', 'bot', 'time (sortable)'],
-  SUBMISSIONS: ['timestamp', 'code', 'address', 'name', 'phone', 'best_time', 'notes', 'bot'],
+  SUBMISSIONS: ['timestamp', 'code', 'address', 'name', 'phone', 'best_time', 'notes', 'bot', 'checked'],
   SUMMARY: ['code', 'address', 'first opened', 'last opened', 'total opens', 'tapped call', 'submitted form']
 };
 
@@ -104,7 +104,7 @@ function doPost(e) {
     } else if (body.type === 'submission') {
       ss.getSheetByName('SUBMISSIONS').appendRow([
         body.timestamp || '', normCode_(body.code), body.address || '', body.name || '',
-        body.phone || '', body.best_time || '', body.notes || '', body.bot === true
+        body.phone || '', body.best_time || '', body.notes || '', body.bot === true, body.checked || ''
       ]);
     }
   } finally {

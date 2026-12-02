@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { setPains, usePains } from "../lib/sl-store";
 
 // Client pieces for /second-look. They only ever receive the one visitor's own code,
 // address and first name as props (looked up on the server), never the codes table.
@@ -30,22 +31,98 @@ export function SlTracker({ code }) {
   return null;
 }
 
-export function SlChecklist({ items }) {
+function goToReview(e) {
+  const el = document.getElementById("review");
+  if (!el) return;
+  e.preventDefault();
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+}
+
+// "Sound familiar?" checklist. What they check drives a tailored response card below it,
+// and is passed on (as a summary, never touching their typed notes) to the form.
+export function SlFamiliar({ items }) {
   const [on, setOn] = useState(() => items.map(() => false));
+  const toggle = (i) => {
+    const next = on.map((v, j) => (j === i ? !v : v));
+    setOn(next);
+    setPains(items.filter((_, j) => next[j]).map((x) => x.pain));
+  };
+  const picked = items.filter((_, i) => on[i]);
   return (
-    <ul className="sl-check" role="list">
-      {items.map((t, i) => (
-        <li key={t}>
-          <label className={`sl-check-item${on[i] ? " on" : ""}`}>
-            <input type="checkbox" checked={on[i]} onChange={() => setOn((p) => p.map((v, j) => (j === i ? !v : v)))} />
-            <span className="sl-box" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            </span>
-            <span className="sl-check-text">{t}</span>
-          </label>
-        </li>
+    <>
+      <ul className="sl-check" role="list">
+        {items.map((it, i) => (
+          <li key={it.pain}>
+            <label className={`sl-check-item${on[i] ? " on" : ""}`}>
+              <input type="checkbox" checked={on[i]} onChange={() => toggle(i)} />
+              <span className="sl-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              </span>
+              <span className="sl-check-text">{it.pain}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="sl-reply" aria-live="polite">
+        {picked.length === 0 ? (
+          <p className="sl-close">If you checked even one, check it above to see how we fix it, or <a href="#review" onClick={goToReview}>jump straight to your free review</a>.</p>
+        ) : (
+          <div className="sl-reply-card">
+            <h3 className="sl-reply-h">Here&rsquo;s how we fix {picked.length === 1 ? "that" : "those"}.</h3>
+            <ul>
+              {picked.map((it) => (
+                <li key={it.pain}><b>{it.pain}</b><span>{it.fix}</span></li>
+              ))}
+            </ul>
+            <a className="sp-btn" href="#review" onClick={goToReview}>Get my free review for these</a>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Tabs: every panel stays in the page HTML (inactive ones are just hidden), so nothing is
+// lost for search or screen readers. Showing a tab fires a resize so carousels re-measure.
+export function SlTabs({ tabs }) {
+  const [active, setActive] = useState(tabs[0].id);
+  const bar = useRef(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const id = requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    return () => cancelAnimationFrame(id);
+  }, [active]);
+  const pick = (id) => {
+    setActive(id);
+    const r = bar.current && bar.current.getBoundingClientRect();
+    if (r && r.top < 70) bar.current.scrollIntoView({ block: "start" });
+  };
+  const onKey = (e) => {
+    const i = tabs.findIndex((x) => x.id === active);
+    const n = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % tabs.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i + tabs.length - 1) % tabs.length : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    pick(tabs[n].id);
+    const b = bar.current.querySelectorAll('[role="tab"]')[n];
+    if (b) b.focus();
+  };
+  return (
+    <div className="sl-tabs">
+      <div className="sl-tabbar" role="tablist" aria-label="See how we work" ref={bar} onKeyDown={onKey}>
+        {tabs.map((tb) => (
+          <button key={tb.id} type="button" role="tab" id={`sl-tab-${tb.id}`} aria-selected={active === tb.id} aria-controls={`sl-panel-${tb.id}`} tabIndex={active === tb.id ? 0 : -1} className={`sl-tab${active === tb.id ? " on" : ""}`} onClick={() => pick(tb.id)}>
+            {tb.label}
+          </button>
+        ))}
+      </div>
+      {tabs.map((tb) => (
+        <div key={tb.id} className="sl-panel" role="tabpanel" id={`sl-panel-${tb.id}`} aria-labelledby={`sl-tab-${tb.id}`} hidden={active !== tb.id}>
+          {tb.content}
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
@@ -55,6 +132,7 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
   const [state, setState] = useState({ kind: "", msg: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const pains = usePains();
   const started = useRef(false);
   const onStart = () => { if (!started.current) { started.current = true; send("form_started", code); } };
 
@@ -75,13 +153,14 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
       `Phone: ${phone}`,
       `Best time to call: ${d.bestTime || "Not given"}`,
       `Link code: ${code || d.code || "None (no personal link)"}`,
+      `What they checked on the page: ${pains.length ? pains.join(" | ") : "Nothing checked"}`,
       "",
       `Anything you want us to know?\n${(d.notes || "").trim() || "(nothing added)"}`,
     ].join("\n");
     const sheet = fetch("/api/second-look/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: d.code || code, address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "" }),
+      body: JSON.stringify({ code: d.code || code, address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "", checked: pains.join(" | ") }),
     }).catch(() => {});
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
@@ -99,6 +178,7 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
           Phone: phone,
           "Best time to call": d.bestTime || "",
           Code: code || d.code || "",
+          "What they checked": pains.join(" | "),
           message: `Free "Why didn't it sell?" review request from /second-look:\n\n${lines}`,
         }),
       });
@@ -148,6 +228,12 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
               ))}
             </div>
           </fieldset>
+          {pains.length > 0 && (
+            <div className="field field-full sl-picked">
+              <span className="field-label">What you checked (Nick and Jeff will see this)</span>
+              <ul>{pains.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          )}
           <div className="field field-full">
             <label className="field-label" htmlFor="sl-notes">Anything you want us to know? <span className="wl-opt">(optional)</span></label>
             <textarea id="sl-notes" className="ctrl" name="notes" rows="4" />
