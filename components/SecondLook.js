@@ -83,49 +83,6 @@ export function SlFamiliar({ items }) {
   );
 }
 
-// Tabs: every panel stays in the page HTML (inactive ones are just hidden), so nothing is
-// lost for search or screen readers. Showing a tab fires a resize so carousels re-measure.
-export function SlTabs({ tabs }) {
-  const [active, setActive] = useState(tabs[0].id);
-  const bar = useRef(null);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    const id = requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-    return () => cancelAnimationFrame(id);
-  }, [active]);
-  const pick = (id) => {
-    setActive(id);
-    const r = bar.current && bar.current.getBoundingClientRect();
-    if (r && r.top < 70) bar.current.scrollIntoView({ block: "start" });
-  };
-  const onKey = (e) => {
-    const i = tabs.findIndex((x) => x.id === active);
-    const n = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % tabs.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i + tabs.length - 1) % tabs.length : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    pick(tabs[n].id);
-    const b = bar.current.querySelectorAll('[role="tab"]')[n];
-    if (b) b.focus();
-  };
-  return (
-    <div className="sl-tabs">
-      <div className="sl-tabbar" role="tablist" aria-label="See how we work" ref={bar} onKeyDown={onKey}>
-        {tabs.map((tb) => (
-          <button key={tb.id} type="button" role="tab" id={`sl-tab-${tb.id}`} aria-selected={active === tb.id} aria-controls={`sl-panel-${tb.id}`} tabIndex={active === tb.id ? 0 : -1} className={`sl-tab${active === tb.id ? " on" : ""}`} onClick={() => pick(tb.id)}>
-            {tb.label}
-          </button>
-        ))}
-      </div>
-      {tabs.map((tb) => (
-        <div key={tb.id} className="sl-panel" role="tabpanel" id={`sl-panel-${tb.id}`} aria-labelledby={`sl-tab-${tb.id}`} hidden={active !== tb.id}>
-          {tb.content}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const TIMES = ["Morning", "Afternoon", "Evening", "Anytime"];
 
 export function SlForm({ accessKey, teamEmails = [], code = "", address = "", firstName = "" }) {
@@ -187,7 +144,7 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
       await sheet;
       setDone(true);
     } catch {
-      setState({ kind: "err", msg: "Something went wrong. Please call or text Nick at 516-404-9544." });
+      setState({ kind: "err", msg: "Something went wrong. Please try sending the form again." });
     } finally {
       setBusy(false);
     }

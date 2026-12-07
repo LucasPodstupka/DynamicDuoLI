@@ -1,20 +1,17 @@
 /* /second-look: hidden page for expired / withdrawn listings.
    Look matches /welcome: it loads site-pages.css, listings.css and welcome.css and reuses their
    classes (wl-lead, wl-lead2, wl-h2, wl-sub, eyebrow, sp-btn, form-card, wl-how style cards).
-   Only layout that /welcome doesn't have (checklist, tabs, story photos) is styled here.
+   Only layout that /welcome doesn't have (checklist, story photos) is styled here.
    One exception: darker body text than /welcome's gray (Lucas, Dec 2). */
 
 /* Darker ink for body copy; everything else keeps /welcome's palette */
 .sl{--muted:#1a1f24}
 
-.sl .sl-hero{display:block}
-
 /* Hero */
 .sl-about{display:block;margin-bottom:4px}
 .sl-ctas{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
 .sl-ctas .sp-btn{width:100%;justify-content:center;min-height:48px;text-align:center}
-.sl-small{font-size:15px;color:var(--muted);margin:12px 0 0}
-.sl-small a,.sl-contact a{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+.sl-contact a{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 .sl-hi{font-size:17px;line-height:1.55;color:var(--ink);font-weight:600;margin:14px 0 0}
 
 /* Sound familiar? tappable checklist, cards styled like /welcome's cards */
@@ -39,20 +36,8 @@
 .sl-reply-card li span{display:block;font-size:15.5px;line-height:1.6;color:var(--ink)}
 .sl-reply-card .sp-btn{width:100%;justify-content:center;min-height:48px;text-align:center}
 
-/* Tabs: the same pill style as /welcome's jump links; active = /welcome's ink as the fill */
-.sl-tabs{margin-top:10px}
-.sl-tabbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;scroll-margin-top:72px}
-.sl-tab{appearance:none;cursor:pointer;min-height:44px;padding:10px 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg-3);color:var(--ink-2);font-size:15px;line-height:1.2;text-align:center;transition:border-color .3s,color .3s}
-.sl-tab:hover{border-color:var(--brass);color:var(--brass)}
-.sl-tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
-.sl-tab:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-.sl-panel{padding-top:24px}
-.sl-panel[hidden]{display:none}
-.sl-panel .wrap{padding-left:0;padding-right:0;max-width:none}
-.sl .sl-ig .igsec{padding-top:0}
-.sl .sl-ig .ig-head{margin-bottom:18px}
-.sl-after-stats{margin-top:28px}
-.sl-sold{margin-top:34px}
+/* One scrolling page of anchored sections, like /welcome. Jump pills are /welcome's .wl-jump. */
+.sl section[id],.sl .wl-ig .igsec{scroll-margin-top:84px}
 
 /* What we do instead: /welcome's numbered step cards */
 .sl-fixes{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:12px;counter-reset:fx}
@@ -77,8 +62,6 @@
 .sl-story dd.sl-result{color:var(--ink);font-weight:600}
 .sl-disclaimer{margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--ink)}
 
-/* Stat bar */
-.sl .sl-stats{margin:0}
 
 /* Offer + form (form card itself is /welcome's .form-card) */
 .sl-get{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:16px;margin:0 0 14px}
@@ -109,17 +92,18 @@
   .sl-ctas .sp-btn{width:auto;padding-left:26px;padding-right:26px}
   .sl-check{grid-template-columns:1fr 1fr;gap:12px}
   .sl-fixes{grid-template-columns:1fr 1fr;gap:14px}
-  .sl-tabbar{grid-template-columns:repeat(3,1fr)}
   .sl-reply-card .sp-btn{width:auto;padding-left:28px;padding-right:28px}
   .sl-stories{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 }
+/* Desktop hero: /welcome puts its jump pills under the left-hand copy and the stats on the right.
+   The stats are declared before the pills here, so pin the pills to the left column explicitly. */
 @media(min-width:1024px){
-  .sl .sl-hero{display:block}
+  .sl .sp-hero>.wl-stats{grid-row:1/span 7}
+  .sl .sp-hero>.wl-jump{grid-column:1}
   .sl-fixes{grid-template-columns:repeat(3,1fr)}
-  .sl-tabbar{grid-template-columns:repeat(6,1fr)}
   .sl-reply-card ul{grid-template-columns:1fr 1fr}
   .sl-stories{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .sl .sl-stats{grid-template-columns:repeat(4,1fr)}
+  /* Same two-column layout as /welcome's #feedback */
   #review{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:auto auto auto 1fr;column-gap:56px;align-items:start;align-content:start}
   #review>*{grid-column:1}
   #review>.sl-form{grid-column:2;grid-row:1/span 4}
