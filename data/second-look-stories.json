@@ -8,7 +8,9 @@
       "town": "Bellmore",
       "before": "Listed in October 2022 at $899,000. It went into contract, then came off the market on December 1, 2022, and later expired with no sale.",
       "result": "Listed with us October 10, 2023 at $899,999. Under contract in 5 days. Sold January 12, 2024 for $990,000.",
-      "hidden": false
+      "hidden": false,
+      "image": "/second-look/sacco.webp",
+      "imageAlt": "Front of the home at 796 Sacco Place, Bellmore"
     },
     {
       "id": "308-bay-avenue",
@@ -16,7 +18,9 @@
       "town": "Patchogue",
       "before": "Listed in October 2024 at $675,000, reduced to $650,000, and expired in March 2025 after 101 days on the market.",
       "result": "Listed with us May 13, 2025 at $599,999. Sold for $620,000, over asking, in 9 days. Closed August 8, 2025.",
-      "hidden": false
+      "hidden": false,
+      "image": "/second-look/bay.webp",
+      "imageAlt": "Front of the home at 308 Bay Avenue, Patchogue"
     },
     {
       "id": "53-clearwater-avenue",
@@ -24,7 +28,9 @@
       "town": "Massapequa",
       "before": "The home expired three times from 2020 to 2025, at prices as high as $1,799,999.",
       "result": "Listed with us July 29, 2025 at $1,449,999. Under contract in 51 days.",
-      "hidden": false
+      "hidden": false,
+      "image": "/second-look/clearwater.webp",
+      "imageAlt": "Front of the home at 53 Clearwater Avenue, Massapequa"
     },
     {
       "id": "234-division-avenue",
@@ -32,7 +38,9 @@
       "town": "Massapequa",
       "before": "Listed in September 2026 at $659,000 and pulled off the market after 20 days, with no price change and no sale.",
       "result": "Listed with us October 20, 2026 at $579,999. Under contract in 13 days.",
-      "hidden": false
+      "hidden": false,
+      "image": "/second-look/division.webp",
+      "imageAlt": "Front of the home at 234 Division Avenue, Massapequa"
     },
     {
       "id": "750-shore-walk",

@@ -6,6 +6,7 @@ import { dealStats, shortMoney } from "../../lib/listings";
 import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
 import { lookupCode } from "../../lib/second-look";
 import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
+import Image from "next/image";
 import STORIES from "../../data/second-look-stories.json";
 import "../site-pages.css";
 import "../listings/listings.css";
@@ -134,6 +135,11 @@ export default async function SecondLook({ searchParams }) {
           <div className="sl-stories">
             {stories.map((s) => (
               <article className="sl-story" key={s.id}>
+                {s.image && (
+                  <div className="sl-story-photo">
+                    <Image src={s.image} alt={s.imageAlt || `Front of the home at ${s.address}, ${s.town}`} fill sizes="(max-width: 767px) calc(100vw - 68px), (max-width: 1023px) calc(50vw - 56px), 300px" loading="lazy" />
+                  </div>
+                )}
                 <h3 className="sl-story-addr">{s.address}, <span>{s.town}</span></h3>
                 <dl>
                   <dt>Before</dt><dd>{s.before}</dd>
@@ -219,8 +225,8 @@ export default async function SecondLook({ searchParams }) {
         {/* 1. Hero */}
         <section className="sp-hero wrap sl-hero">
           {who && <span className="eyebrow sl-about">{`About ${who.address}`}</span>}
-          <h1 className="sp-title sl-title">You listed your house with a realtor, but <em>the value wasn&rsquo;t there</em></h1>
-          <p className="sp-lead wl-lead sl-lead">It&rsquo;s not your fault. And it&rsquo;s fixable.</p>
+          <h1 className="sp-title">You listed your house with a realtor, but the value wasn&rsquo;t there</h1>
+          <p className="sp-lead wl-lead">It&rsquo;s not your fault. And it&rsquo;s fixable.</p>
           <p className="wl-lead2">If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
           <Ctas />
           <p className="sl-small">Or call the team line: <a href={TEAM_TEL}>516-826-1111</a></p>
