@@ -124,18 +124,26 @@ export default async function SecondLook({ searchParams }) {
             <div className="sp-stat"><b>{ZILLOW_REVIEWS}</b><span>Zillow reviews</span></div>
           </div>
           <nav className="wl-jump" aria-label="On this page">
-            <a href="#familiar">Sound familiar?</a><a href="#instead">What we do</a>{showStories && <a href="#stories">Before &amp; after</a>}<a href="#instagram">Videos</a><a href="#team">Team</a><a href="#current">Current listings</a><a href="#sold">Sold</a><a href="#reviews">Reviews</a><a href="#review">Free review</a>
+            <a href="#team">Team</a><a href="#familiar">Sound familiar?</a><a href="#instead">What we do</a>{showStories && <a href="#stories">Before &amp; after</a>}<a href="#instagram">Videos</a><a href="#current">Current listings</a><a href="#sold">Sold</a><a href="#reviews">Reviews</a><a href="#review">Free review</a>
           </nav>
         </section>
 
-        {/* 2. Sound familiar? + tailored reply */}
+        {/* 2. Team: directly under the hero, like /welcome's "Who we are / The team" (Lucas, Dec 7) */}
+        <section className="sp-section wrap" id="team">
+          <span className="eyebrow">Who we are</span>
+          <h2 className="sp-h2 wl-h2">Meet the Dynamic Duo.</h2>
+          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
+          <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
+        </section>
+
+        {/* 3. Sound familiar? + tailored reply */}
         <section className="sp-section wrap" id="familiar">
           <h2 className="sp-h2 wl-h2">Sound familiar?</h2>
           <p className="wl-sub">Check off what happened to you.</p>
           <SlFamiliar items={PAINS} />
         </section>
 
-        {/* 3. What we do instead */}
+        {/* 4. What we do instead */}
         <section className="sp-section wrap" id="instead">
           <span className="eyebrow">See how we work</span>
           <h2 className="sp-h2 wl-h2">Here&rsquo;s what we do instead</h2>
@@ -152,7 +160,7 @@ export default async function SecondLook({ searchParams }) {
           <div className="sp-cta"><a className="sp-btn" href="#review">Get a free second opinion</a></div>
         </section>
 
-        {/* 4. Before and after */}
+        {/* 5. Before and after */}
         {showStories && (
           <section className="sp-section wrap" id="stories">
             <h2 className="sp-h2 wl-h2">Homes that came off the market, then sold with us.</h2>
@@ -178,16 +186,8 @@ export default async function SecondLook({ searchParams }) {
           </section>
         )}
 
-        {/* 5. Walkthrough videos (the shared /welcome block) */}
+        {/* 6. Walkthrough videos (the shared /welcome block) */}
         <div className="wl-ig" dangerouslySetInnerHTML={{ __html: IG_HTML.replace("<!--IG-EXPLAIN-->", IG_EXPLAIN) }} />
-
-        {/* 6. Team (stats now live in the hero, like /welcome) */}
-        <section className="sp-section wrap" id="team">
-          <span className="eyebrow">Who we are</span>
-          <h2 className="sp-h2 wl-h2">Meet the Dynamic Duo.</h2>
-          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
-          <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
-        </section>
 
         {/* 7. Current listings: same as /welcome #current */}
         <section className="sp-section wrap" id="current">
