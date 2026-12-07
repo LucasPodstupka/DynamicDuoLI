@@ -113,8 +113,7 @@ export default async function SecondLook({ searchParams }) {
         <section className="sp-hero wrap wl-hero">
           {who ? <span className="eyebrow sl-about">{`About ${who.address}`}</span> : <span className="eyebrow">Dynamic Duo LI</span>}
           <h1 className="sp-title">You listed your house with a realtor, but the value wasn&rsquo;t there</h1>
-          <p className="sp-lead wl-lead">It&rsquo;s not your fault. And it&rsquo;s fixable.</p>
-          <p className="wl-lead2">If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
+          <p className="sp-lead wl-lead sl-sub">It&rsquo;s not your fault. And it&rsquo;s fixable. If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
           {who && who.firstName && <p className="sl-hi">{`Hi ${who.firstName}. This page was made for you.`}</p>}
           <FormCta />
           <div className="sp-stats wl-stats">
@@ -124,7 +123,7 @@ export default async function SecondLook({ searchParams }) {
             <div className="sp-stat"><b>{ZILLOW_REVIEWS}</b><span>Zillow reviews</span></div>
           </div>
           <nav className="wl-jump" aria-label="On this page">
-            <a href="#team">Team</a><a href="#familiar">Sound familiar?</a><a href="#instead">What we do</a>{showStories && <a href="#stories">Before &amp; after</a>}<a href="#instagram">Videos</a><a href="#current">Current listings</a><a href="#sold">Sold</a><a href="#reviews">Reviews</a><a href="#review">Free review</a>
+            <a href="#team">Team</a><a href="#familiar">Sound familiar?</a><a href="#instead">What we do</a>{showStories && <a href="#stories">Before &amp; after</a>}<a href="#instagram">Videos</a><a href="#current">Listings</a><a href="#sold">Sold</a><a href="#reviews">Reviews</a><a href="#review">Free review</a>
           </nav>
         </section>
 
