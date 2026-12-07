@@ -1,5 +1,5 @@
 {
-  "source": "OneKey MLS export office-active-2026-11-30.csv (Realty Advisors Inc office actives), exported 2026-11-30; team listings excluded",
+  "source": "OneKey MLS export office-active-2026-12-07.csv (Realty Advisors Inc office actives), exported 2026-12-07; team listings excluded",
   "listings": [
     {
       "mls": "1032257",
@@ -70,7 +70,7 @@
       "address": "947 White Birch Lane",
       "town": "Wantagh",
       "county": "Nassau",
-      "listPrice": 749999,
+      "listPrice": 739999,
       "beds": 4,
       "baths": 2.0,
       "listAgents": [
@@ -158,6 +158,46 @@
       "propertyType": "Residential",
       "description": null,
       "photos": []
+    },
+    {
+      "mls": "1077512",
+      "status": "Active",
+      "address": "2203 Jones Avenue",
+      "town": "Wantagh",
+      "county": "Nassau",
+      "listPrice": 1399999,
+      "beds": 4,
+      "baths": 2.0,
+      "side": "office",
+      "listAgent": "Laura Dupkin Memisha SRES RENE",
+      "listAgents": [
+        "Laura Dupkin Memisha"
+      ],
+      "propertyType": "Residential",
+      "description": "You know you'll be JONESing to get a view of this stunning 4 bedroom...2 bath custom built colonial located in the heart of Brookside Estates....Nothing like it on the market right now....I promise you that.... Step into this classic and modern home that has been fully renovated...Updated roof/siding & windows/gas boiler/hot water HTR...CAC is approx 12 yrs old...3 zone heat & 2 zone CAC...Brand new bathrooms...Spacious living room...30 foot formal dining room adorned with crown molding....Family room and formal dining rooms w/wood burning fplcs...Gorgeous hardwood flooring throughout....New eat-in-kitchen with stainless designer appliances (Wolf range/Viking beverage center)...Full finished basement...Think it cant get any better....Well it can because all this sits on an oversized 101x164 double lot...The private professionally landscaped yard (with mature plantings) is the focal point of the property with the heated in-ground saltwater pool featuring a new liner/loop lock cover/filter & a bonus removable safety fence....Oohh and let me not forget the huge detached 2 car heated garage wmulti car driveway...Portable generator hookup..",
+      "photos": [
+        "/listings/office/1077512/00"
+      ]
+    },
+    {
+      "mls": "1077796",
+      "status": "Active",
+      "address": "258 Mount Pleasant Road",
+      "town": "Hauppauge",
+      "county": "Suffolk",
+      "listPrice": 789999,
+      "beds": 4,
+      "baths": 3.0,
+      "side": "office",
+      "listAgent": "Christopher G. Kaufman CBR",
+      "listAgents": [
+        "Christopher G. Kaufman"
+      ],
+      "propertyType": "Residential",
+      "description": "We found the perfect present on Mt. Pleasant...Absolutely mint 4 bedroom 2.5 bath colonial on oversized property..Totally renovated open floor plan...New kitchen with island...Wainscotting and beautiful molding entire 1st floor..Skylit family room with fireplace...All baths have been updated...Primary bedroom suite...Back yard is an entertainers sactuary with pavers and heated salt IGP with waterfalls...Updated heat and 1 yr old HW heater....Roof and owned solar are 5 yrs old...New septic tanks..New 200 amp electric...New garage doors....Beautiful outdoor LED lighting...5 zone sprinklers..Dont sleep on this one...",
+      "photos": [
+        "/listings/office/1077796/00"
+      ]
     }
   ]
 }
