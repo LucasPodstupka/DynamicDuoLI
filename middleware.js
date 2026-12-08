@@ -9,6 +9,8 @@ export function middleware(req) {
   if (req.nextUrl.pathname.startsWith("/welcome")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   // Hidden expired-listing page (sent by link only): never indexed on any host.
   if (req.nextUrl.pathname.startsWith("/relist") || req.nextUrl.pathname.startsWith("/second-look")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  // LI Price Golf preview: noindex until launch.
+  if (req.nextUrl.pathname.startsWith("/games")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
 }
 
