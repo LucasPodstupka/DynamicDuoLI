@@ -1,7 +1,0 @@
-{
-  "_note": "Server-only lookup for /second-look?h=CODE. Never import this from a client component. Codes: 4 characters from 23456789ABCDEFGHJKMNPQRSTUVWXYZ. K7Q2 and M4P9 are test codes. If SECOND_LOOK_SHEET_WEBHOOK_URL is set, the Google Sheet CODES tab is checked first.",
-  "codes": [
-    { "code": "K7Q2", "address": "123 Sample Oak Lane, Wantagh", "first_name": "Sarah", "town": "Wantagh", "created": "2026-12-02" },
-    { "code": "M4P9", "address": "456 Harbor View Drive, Bellmore", "first_name": "", "town": "Bellmore", "created": "2026-12-02" }
-  ]
-}

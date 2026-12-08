@@ -116,3 +116,7 @@
   #review>*{grid-column:1}
   #review>.sl-form{grid-column:2;grid-row:1/span 4}
 }
+
+/* Walkthrough link on a before-and-after card (only when we have the video's URL) */
+.sl-story-video{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:40px;padding:8px 14px;border:1px solid var(--brass);border-radius:999px;font-size:14px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.sl-story-video:hover{background:var(--brass);color:#fff}

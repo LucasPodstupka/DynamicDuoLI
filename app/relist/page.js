@@ -3,31 +3,29 @@ import ListingCard from "../../components/ListingCard";
 import DealRail from "../../components/DealRail";
 import { SlTracker, SlFamiliar, SlForm } from "../../components/SecondLook";
 import { dealStats, shortMoney } from "../../lib/listings";
-import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
-import { lookupCode } from "../../lib/second-look";
+import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold, teamOfficeCurrent } from "../../lib/proof-blocks";
 import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
 import Image from "next/image";
 import STORIES from "../../data/second-look-stories.json";
 import "../site-pages.css";
 import "../listings/listings.css";
 import "../welcome/welcome.css";
-import "./second-look.css";
+import "./relist.css";
 
-// Hidden page for owners whose listing expired or was withdrawn with another agent.
-// Sent by personal text link only (?h=CODE). Not in the nav, footer or sitemap; never indexed.
-// The code is looked up here on the server, per request; only that one visitor's address and
-// first name reach the page. Title and share preview are the same for every link.
-export const dynamic = "force-dynamic";
+// /relist: hidden page for owners whose listing expired or was withdrawn with another agent.
+// General for everyone (no personalization, Lucas Dec 8). Not in the nav, footer or sitemap; never
+// indexed. /second-look permanently redirects here (next.config.js).
 
-const TITLE = "Why didn't it sell? | Dynamic Duo LI";
-const DESC = "A free second opinion on your home sale, from Nick and Jeff.";
+const TITLE = "Your home didn't sell. Here's what we'd do differently.";
+const DESC = "See how Team Dynamic gets expired listings sold on Long Island, plus our recent results.";
+const OG_IMAGE = { url: "/og-relist.png", width: 1200, height: 630, alt: "Your home didn't sell. Here's what we'd do differently. Team Dynamic: Nick, Jeff and Lucas." };
 export const metadata = {
   title: TITLE,
   description: DESC,
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
-  alternates: { canonical: "/second-look" },
-  openGraph: { url: "/second-look", title: TITLE, description: DESC, siteName: "Dynamic Duo LI", type: "website", locale: "en_US", images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Dynamic Duo LI" }] },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og-image.png"] },
+  alternates: { canonical: "/relist" },
+  openGraph: { url: "/relist", title: TITLE, description: DESC, siteName: "Dynamic Duo LI", type: "website", locale: "en_US", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG_IMAGE] },
 };
 
 
@@ -93,12 +91,15 @@ function FormCta({ ghost = false, children = "Get a free second opinion" }) {
   );
 }
 
-export default async function SecondLook({ searchParams }) {
-  const who = await lookupCode(searchParams && searchParams.h);
+export default function Relist() {
   const d = dealStats();
   // Cards never show the MLS description, so leave it out of the page payload.
   const card = ({ description, ...l }) => l;
-  const current = currentDeals().map(card);
+  // Team deals plus office listings co-listed by Lucas, Nick or Jeff (e.g. 1837 Dogwood Lane).
+  const seen = new Set();
+  const current = [...currentDeals(), ...teamOfficeCurrent()].filter((l) => !seen.has(l.mls) && seen.add(l.mls))
+    .sort((a, b) => (a.status === "Active" ? 0 : 2) + (a.photos && a.photos.length ? 0 : 1) - ((b.status === "Active" ? 0 : 2) + (b.photos && b.photos.length ? 0 : 1)))
+    .map(card);
   const sold = recentSold().map(card);
   const activeN = current.filter((l) => l.status === "Active").length;
   const pendingN = current.length - activeN;
@@ -107,14 +108,13 @@ export default async function SecondLook({ searchParams }) {
   return (
     <>
       <SiteHeader hideCalls />
-      <SlTracker code={who ? who.code : ""} />
+      <SlTracker />
       <main className="sp wl sl" id="main">
         {/* 1. Hero: /welcome's hero layout (copy + jump pills on the left, 2x2 stat tiles on the right on desktop) */}
         <section className="sp-hero wrap wl-hero">
-          {who ? <span className="eyebrow sl-about">{`About ${who.address}`}</span> : <span className="eyebrow">Dynamic Duo LI</span>}
+          <span className="eyebrow">Dynamic Duo LI</span>
           <h1 className="sp-title">You listed your house with a realtor, but the value wasn&rsquo;t there</h1>
           <p className="sp-lead wl-lead sl-sub">It&rsquo;s not your fault. And it&rsquo;s fixable. If your home came off the market without a sale, you don&rsquo;t need a pep talk. You need to see what went wrong and what a real plan looks like. We&rsquo;ll show you, free.</p>
-          {who && who.firstName && <p className="sl-hi">{`Hi ${who.firstName}. This page was made for you.`}</p>}
           <FormCta />
           <div className="sp-stats wl-stats">
             <div className="sp-stat"><b>{d.allTime.count}</b><span>Homes sold · since {d.allTime.since}</span></div>
@@ -130,8 +130,8 @@ export default async function SecondLook({ searchParams }) {
         {/* 2. Team: directly under the hero, like /welcome's "Who we are / The team" (Lucas, Dec 7) */}
         <section className="sp-section wrap" id="team">
           <span className="eyebrow">Who we are</span>
-          <h2 className="sp-h2 wl-h2">Meet the Dynamic Duo.</h2>
-          <p className="wl-sub">Nick and Jeff, the Dynamic Duo.</p>
+          <h2 className="sp-h2 wl-h2">Meet Team Dynamic.</h2>
+          <p className="wl-sub">Nick and Jeff, the Dynamic Duo, and Lucas Podstupka.</p>
           <div className="wl-team" dangerouslySetInnerHTML={{ __html: TEAM_HTML }} />
         </section>
 
@@ -175,9 +175,15 @@ export default async function SecondLook({ searchParams }) {
                   <h3 className="sl-story-addr">{s.address}, <span>{s.town}</span></h3>
                   <dl>
                     <dt>Before</dt><dd>{s.before}</dd>
-                    <dt>What we changed</dt><dd>{STORIES.changed}</dd>
+                    <dt>What we changed</dt><dd>{s.noWalkthrough ? STORIES.changed_no_video : STORIES.changed}</dd>
                     <dt>Result</dt><dd className="sl-result">{s.result}</dd>
                   </dl>
+                  {s.walkthroughUrl && (
+                    <a className="sl-story-video" href={s.walkthroughUrl} target="_blank" rel="noopener noreferrer">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+                      Watch the walkthrough
+                    </a>
+                  )}
                 </article>
               ))}
             </div>
@@ -237,7 +243,7 @@ export default async function SecondLook({ searchParams }) {
             </ul>
           </div>
           <p className="sl-note">If you&rsquo;re currently under a listing agreement with another agent, we can&rsquo;t talk about listing your home until it ends.</p>
-          <SlForm accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} code={who ? who.code : ""} address={who ? who.address : ""} firstName={who ? who.firstName : ""} />
+          <SlForm accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} />
         </section>
 
         {/* 11. FAQ */}

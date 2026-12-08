@@ -7,8 +7,8 @@ export function middleware(req) {
   if (host.endsWith(".vercel.app")) res.headers.set("X-Robots-Tag", "noindex");
   // Hidden client page (sent by link only): never indexed on any host.
   if (req.nextUrl.pathname.startsWith("/welcome")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
-  // Hidden expired-listing page (personal text links only): never indexed on any host.
-  if (req.nextUrl.pathname.startsWith("/second-look")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  // Hidden expired-listing page (sent by link only): never indexed on any host.
+  if (req.nextUrl.pathname.startsWith("/relist") || req.nextUrl.pathname.startsWith("/second-look")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
 }
 

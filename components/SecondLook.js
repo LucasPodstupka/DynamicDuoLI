@@ -2,32 +2,31 @@
 import { useEffect, useRef, useState } from "react";
 import { setPains, usePains } from "../lib/sl-store";
 
-// Client pieces for /second-look. They only ever receive the one visitor's own code,
-// address and first name as props (looked up on the server), never the codes table.
+// Client pieces for /relist. The page is general for everyone: no personal codes or greetings.
 
-function send(event, code) {
+function send(event) {
   try {
     fetch("/api/second-look/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event, code: code || "" }),
+      body: JSON.stringify({ event }),
       keepalive: true,
     }).catch(() => {});
   } catch {}
 }
 
 // Logs one "open" per real page view, and a "call_tap" on any call or text link.
-export function SlTracker({ code }) {
+export function SlTracker() {
   const sent = useRef(false);
   useEffect(() => {
-    if (!sent.current) { sent.current = true; send("open", code); }
+    if (!sent.current) { sent.current = true; send("open"); }
     const onClick = (e) => {
       const a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="sms:"]');
-      if (a) send("call_tap", code);
+      if (a) send("call_tap");
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [code]);
+  }, []);
   return null;
 }
 
@@ -85,13 +84,13 @@ export function SlFamiliar({ items }) {
 
 const TIMES = ["Morning", "Afternoon", "Evening", "Anytime"];
 
-export function SlForm({ accessKey, teamEmails = [], code = "", address = "", firstName = "" }) {
+export function SlForm({ accessKey, teamEmails = [] }) {
   const [state, setState] = useState({ kind: "", msg: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const pains = usePains();
   const started = useRef(false);
-  const onStart = () => { if (!started.current) { started.current = true; send("form_started", code); } };
+  const onStart = () => { if (!started.current) { started.current = true; send("form_started"); } };
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -109,7 +108,6 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
       `Name: ${name || "Not given"}`,
       `Phone: ${phone}`,
       `Best time to call: ${d.bestTime || "Not given"}`,
-      `Link code: ${code || d.code || "None (no personal link)"}`,
       `What they checked on the page: ${pains.length ? pains.join(" | ") : "Nothing checked"}`,
       "",
       `Anything you want us to know?\n${(d.notes || "").trim() || "(nothing added)"}`,
@@ -117,7 +115,7 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
     const sheet = fetch("/api/second-look/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: d.code || code, address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "", checked: pains.join(" | ") }),
+      body: JSON.stringify({ address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "", checked: pains.join(" | ") }),
     }).catch(() => {});
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
@@ -134,9 +132,8 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
           Name: name,
           Phone: phone,
           "Best time to call": d.bestTime || "",
-          Code: code || d.code || "",
           "What they checked": pains.join(" | "),
-          message: `Free "Why didn't it sell?" review request from /second-look:\n\n${lines}`,
+          message: `Free "Why didn't it sell?" review request from /relist:\n\n${lines}`,
         }),
       });
       const out = await res.json();
@@ -167,11 +164,11 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
         <div className="fields">
           <div className="field field-full">
             <label className="field-label" htmlFor="sl-address">Property address</label>
-            <input id="sl-address" className="ctrl" type="text" name="address" autoComplete="street-address" defaultValue={address} />
+            <input id="sl-address" className="ctrl" type="text" name="address" autoComplete="street-address" />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="sl-name">Your name</label>
-            <input id="sl-name" className="ctrl" type="text" name="name" autoComplete="name" defaultValue={firstName} />
+            <input id="sl-name" className="ctrl" type="text" name="name" autoComplete="name" />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="sl-phone">Phone number</label>
@@ -195,7 +192,6 @@ export function SlForm({ accessKey, teamEmails = [], code = "", address = "", fi
             <label className="field-label" htmlFor="sl-notes">Anything you want us to know? <span className="wl-opt">(optional)</span></label>
             <textarea id="sl-notes" className="ctrl" name="notes" rows="4" />
           </div>
-          <input type="hidden" name="code" value={code} />
           <div className="wl-hp" aria-hidden="true">
             <label>Leave this empty<input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" /></label>
             <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>

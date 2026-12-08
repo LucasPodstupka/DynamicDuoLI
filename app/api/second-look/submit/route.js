@@ -1,4 +1,4 @@
-import { eventRow, toSheet, makeLimiter, normalizeCode, easternIso, isBot } from "../../../../lib/second-look";
+import { eventRow, toSheet, makeLimiter, easternIso, isBot } from "../../../../lib/second-look";
 
 // Sheet copy of a /second-look form request (SUBMISSIONS tab) plus the form_submitted event.
 // The email itself goes from the browser through Web3Forms, the same pipeline as /welcome.
@@ -19,7 +19,6 @@ export async function POST(req) {
   const row = {
     type: "submission",
     timestamp: easternIso(),
-    code: normalizeCode(b.code),
     address: cell(s(b.address, 200)),
     name: cell(s(b.name, 100)),
     phone: cell(phone),
