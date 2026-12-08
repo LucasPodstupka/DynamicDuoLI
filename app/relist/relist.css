@@ -1,0 +1,122 @@
+/* /second-look: hidden page for expired / withdrawn listings.
+   Look matches /welcome: it loads site-pages.css, listings.css and welcome.css and reuses their
+   classes (wl-lead, wl-lead2, wl-h2, wl-sub, eyebrow, sp-btn, form-card, wl-how style cards).
+   Only layout that /welcome doesn't have (checklist, story photos) is styled here.
+   One exception: darker body text than /welcome's gray (Lucas, Dec 2). */
+
+/* Darker ink for body copy; everything else keeps /welcome's palette */
+.sl{--muted:#1a1f24}
+
+/* Hero */
+.sl-about{display:block;margin-bottom:4px}
+.sl-ctas{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
+.sl-ctas .sp-btn{width:100%;justify-content:center;min-height:48px;text-align:center}
+.sl-contact a{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+.sl-hi{font-size:17px;line-height:1.55;color:var(--ink);font-weight:600;margin:14px 0 0}
+
+/* Sound familiar? tappable checklist, cards styled like /welcome's cards */
+.sl-check{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sl-check-item{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;cursor:pointer;background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:14px;min-height:56px;transition:border-color .2s;-webkit-tap-highlight-color:transparent}
+.sl-check-item input{position:absolute;opacity:0;width:1px;height:1px}
+.sl-box{width:26px;height:26px;border-radius:4px;border:1px solid var(--line-2);background:#fff;display:flex;align-items:center;justify-content:center;color:transparent;transition:background .15s,border-color .15s,color .15s}
+.sl-check-item:hover{border-color:var(--brass)}
+.sl-check-item.on{border-color:var(--brass)}
+.sl-check-item.on .sl-box{background:var(--navy);border-color:var(--navy);color:#fff}
+.sl-check-item input:focus-visible+.sl-box{outline:2px solid var(--brass);outline-offset:2px}
+.sl-check-text{font-size:16px;line-height:1.45;color:var(--ink)}
+
+/* Tailored reply: a /welcome card with the brass left rule of /welcome's numbered steps */
+.sl-reply{margin-top:18px}
+.sl-close{margin:0;font-size:16px;line-height:1.55;color:var(--ink)}
+.sl-close a{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
+.sl-reply-card{background:var(--bg-3);border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:4px;padding:18px 16px 18px}
+.sl-reply-h{margin:0 0 14px;font-family:var(--serif);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:24px;line-height:1.15;color:var(--ink-2)}
+.sl-reply-card ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:14px}
+.sl-reply-card li b{display:block;font-family:var(--serif);text-transform:uppercase;letter-spacing:.05em;font-size:14px;line-height:1.35;color:var(--ink-2);margin-bottom:4px}
+.sl-reply-card li span{display:block;font-size:15.5px;line-height:1.6;color:var(--ink)}
+.sl-reply-card .sp-btn{width:100%;justify-content:center;min-height:48px;text-align:center}
+
+/* One scrolling page of anchored sections, like /welcome. Jump pills are /welcome's .wl-jump. */
+.sl section[id],.sl .wl-ig .igsec{scroll-margin-top:84px}
+
+/* What we do instead: /welcome's numbered step cards */
+.sl-fixes{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:12px;counter-reset:fx}
+.sl-fix{counter-increment:fx;display:grid;grid-template-columns:30px 1fr;column-gap:12px;background:var(--bg-3);border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:4px;padding:14px 14px 14px 12px}
+.sl-fix::before{content:counter(fx);grid-row:1/span 3;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:15px}
+.sl-fix-title{margin:2px 0 6px;font-family:var(--serif);text-transform:uppercase;letter-spacing:.05em;font-size:17px;line-height:1.25;color:var(--ink-2);font-weight:600}
+.sl-ours{margin:0;font-size:15.5px;line-height:1.6;color:var(--ink)}
+.sl-pain{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.sl-pain span{font-weight:600;color:var(--brass);text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;margin-right:4px}
+
+/* Before and after: /welcome's review card style, with the photo on top */
+.sl-stories{display:grid;gap:12px}
+.sl-story{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:0 16px 16px;overflow:hidden}
+.sl-story-photo{position:relative;aspect-ratio:3/2;margin:0 -16px 14px;background:var(--bg-2)}
+.sl-story-photo img{object-fit:cover}
+.sl-story:not(:has(.sl-story-photo)){padding-top:18px}
+.sl-story-addr{margin:0 0 10px;font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.2;color:var(--ink-2)}
+.sl-story-addr span{color:var(--ink)}
+.sl-story dl{margin:0;display:grid;gap:4px}
+.sl-story dt{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin-top:8px}
+.sl-story dd{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}
+.sl-story dd.sl-result{color:var(--ink);font-weight:600}
+.sl-disclaimer{margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--ink)}
+
+
+/* Offer + form (form card itself is /welcome's .form-card) */
+.sl-get{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:16px;margin:0 0 14px}
+.sl-get-h{margin:0 0 8px;font-weight:600;color:var(--ink)}
+.sl-get ul{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink);line-height:1.55;font-size:15.5px}
+.sl-note{font-size:13.5px;line-height:1.5;color:var(--muted);margin:0 0 18px}
+.sl-done{padding:28px 22px}
+.sl-done-msg{margin:0;font-family:var(--serif);font-size:22px;color:var(--ink)}
+
+/* Checked items summary inside the form */
+.sl-picked{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:4px;padding:12px 14px}
+.sl-picked ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:15px;line-height:1.4;color:var(--ink)}
+
+/* FAQ */
+.sl-faq{display:grid;gap:10px;max-width:820px}
+.sl-faq details{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:0 16px}
+.sl-faq summary{cursor:pointer;list-style:none;padding:16px 28px 16px 0;position:relative;font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink-2);min-height:44px}
+.sl-faq summary::-webkit-details-marker{display:none}
+.sl-faq summary::after{content:"+";position:absolute;right:0;top:12px;font-size:24px;color:var(--brass)}
+.sl-faq details[open] summary::after{content:"\2212"}
+.sl-faq details p{margin:0 0 16px;font-size:15.5px;line-height:1.6;color:var(--ink)}
+
+/* Footer CTA */
+.sl-contact{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:6px;font-size:15px;color:var(--ink)}
+
+@media(min-width:768px){
+  .sl-ctas{flex-direction:row;flex-wrap:wrap}
+  .sl-ctas .sp-btn{width:auto;padding-left:26px;padding-right:26px}
+  .sl-check{grid-template-columns:1fr 1fr;gap:12px}
+  .sl-fixes{grid-template-columns:1fr 1fr;gap:14px}
+  .sl-reply-card .sp-btn{width:auto;padding-left:28px;padding-right:28px}
+  .sl-stories{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
+/* Desktop hero, balanced like /welcome's: the top row is the eyebrow + 3-line headline on the left and
+   the 2x2 stat tiles on the right, centered on each other and about the same height. The supporting
+   paragraph, the personal greeting, the form button and one row of jump pills sit underneath, full width.
+   Explicit row numbers (not named areas) so the stats reliably span the eyebrow and headline rows. */
+@media(min-width:1024px){
+  .sl .sp-hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+  .sl .sp-hero>.eyebrow{grid-column:1;grid-row:1;align-self:end}
+  .sl .sp-hero>h1{grid-column:1;grid-row:2;margin-bottom:0}
+  .sl .sp-hero>.wl-stats{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+  .sl .sp-hero>.sl-sub{grid-column:1/-1;grid-row:3;margin-top:30px;max-width:900px}
+  .sl .sp-hero>.sl-hi{grid-column:1/-1;grid-row:4;margin-top:10px}
+  .sl .sp-hero>.sl-ctas{grid-column:1/-1;grid-row:5;margin-top:20px}
+  .sl .sp-hero>.wl-jump{grid-column:1/-1;grid-row:6;margin-top:20px;flex-wrap:nowrap}
+  .sl-fixes{grid-template-columns:repeat(3,1fr)}
+  .sl-reply-card ul{grid-template-columns:1fr 1fr}
+  .sl-stories{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* Same two-column layout as /welcome's #feedback */
+  #review{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:auto auto auto 1fr;column-gap:56px;align-items:start;align-content:start}
+  #review>*{grid-column:1}
+  #review>.sl-form{grid-column:2;grid-row:1/span 4}
+}
+
+/* Walkthrough link on a before-and-after card (only when we have the video's URL) */
+.sl-story-video{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:40px;padding:8px 14px;border:1px solid var(--brass);border-radius:999px;font-size:14px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.sl-story-video:hover{background:var(--brass);color:#fff}

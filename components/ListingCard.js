@@ -3,9 +3,11 @@ import { listingSlug, money, fmtDate, fmtBaths, sideLabel } from "../lib/listing
 
 export default function ListingCard({ l, idx = 0 }) {
   const cover = l.photos && l.photos[0];
-  const Tag = "a";
+  // Office listings (data/office-listings.json) have no record page, so their card isn't a link.
+  const office = l.side === "office";
+  const Tag = office ? "div" : "a";
   return (
-    <Tag className="lx-card sp-card" href={`/listings/${listingSlug(l)}`} style={{ "--i": Math.min(idx, 12) }} aria-label={`${l.address}, ${l.town}`}>
+    <Tag className="lx-card sp-card" href={office ? undefined : `/listings/${listingSlug(l)}`} style={{ "--i": Math.min(idx, 12) }} aria-label={`${l.address}, ${l.town}`}>
       <div className="lx-card-media">
         {cover ? (
           <img className="lx-card-img" src={`${cover}-sm.webp`} srcSet={`${cover}-sm.webp 480w, ${cover}.webp 1400w`} sizes="(max-width: 700px) 100vw, 380px" alt={`${l.address}, ${l.town}`} loading="lazy" decoding="async" />

@@ -12,7 +12,8 @@ const NAV = [
   ["/reviews", "Reviews"],
 ];
 
-export function SiteHeader({ current }) {
+// hideCalls: /second-look only. There the form is the only contact option, so the "Talk With Our Team" call menu is left out.
+export function SiteHeader({ current, hideCalls = false }) {
   return (
     <header className="topbar scrolled" id="topbar">
       <div className="topbar-inner">
@@ -24,7 +25,7 @@ export function SiteHeader({ current }) {
           {NAV.map(([href, label]) => (
             <a key={href} href={href} aria-current={current === href ? "page" : undefined}>{label}</a>
           ))}
-          <details className="callmenu"><summary className="topcall" aria-label="Call our team: choose who to call"><span>Talk With Our Team</span></summary><div className="callpop" role="menu"><span className="callpop-h">Call our team</span><a href="tel:+16313107488"><b>Lucas Podstupka</b><span>631-310-7488</span></a><a href="tel:+15164049544"><b>Nick Barberio</b><span>516-404-9544</span></a><a href="tel:+15167413375"><b>Jeff Memisha</b><span>516-741-3375</span></a></div></details>
+          {!hideCalls && (<details className="callmenu"><summary className="topcall" aria-label="Call our team: choose who to call"><span>Talk With Our Team</span></summary><div className="callpop" role="menu"><span className="callpop-h">Call our team</span><a href="tel:+16313107488"><b>Lucas Podstupka</b><span>631-310-7488</span></a><a href="tel:+15164049544"><b>Nick Barberio</b><span>516-404-9544</span></a><a href="tel:+15167413375"><b>Jeff Memisha</b><span>516-741-3375</span></a></div></details>)}
           <a className="topig" href="https://instagram.com/dynamicduoli" target="_blank" rel="noopener noreferrer" aria-label="@dynamicduoli on Instagram">{IG}</a>
           <a className="topcta" href="/#selector">Work With Us</a>
         </nav>
@@ -33,7 +34,8 @@ export function SiteHeader({ current }) {
   );
 }
 
-export function SiteFooter() {
+// hidePhone: /second-look only. Leaves the footer phone link out (the form is the only contact option there).
+export function SiteFooter({ hidePhone = false }) {
   return (
     <footer className="footer">
       <div className="wrap footer-inner">
@@ -42,7 +44,7 @@ export function SiteFooter() {
           <span className="brand-txt"><b>Dynamic Duo LI</b><span>Lucas · Nick · Jeff</span></span>
         </div>
         <div className="footer-contact">
-          <a href="tel:+15168261111">516-826-1111</a>
+          {!hidePhone && <a href="tel:+15168261111">516-826-1111</a>}
           <a href="mailto:dynamicduoli@therealtyadvisors.com">dynamicduoli@therealtyadvisors.com</a>
           <a href="https://maps.google.com/?q=3341+Park+Avenue+Wantagh+NY+11793" target="_blank" rel="noopener noreferrer">3341 Park Ave, Wantagh, NY</a>
         </div>

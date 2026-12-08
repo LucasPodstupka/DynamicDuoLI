@@ -1,0 +1,58 @@
+{
+  "_note": "Before and after cards for /second-look, shown in this order. Set hidden: true to take a card off the page. No previous agent or brokerage names, and no owner or deed details. Sale figures come from the MLS.",
+  "changed": "A new marketing plan with a walkthrough video, Instagram and the buyer funnel, plus a clear pricing and launch strategy.",
+  "stories": [
+    {
+      "id": "796-sacco-place",
+      "address": "796 Sacco Place",
+      "town": "Bellmore",
+      "before": "Listed in October 2022 at $899,000. It went into contract, then came off the market on December 1, 2022, and later expired with no sale.",
+      "result": "Listed with us October 10, 2023 at $899,999. Under contract in 5 days. Sold January 12, 2024 for $990,000.",
+      "hidden": false,
+      "image": "/second-look/sacco.webp",
+      "imageAlt": "Front of the home at 796 Sacco Place, Bellmore",
+      "noWalkthrough": true
+    },
+    {
+      "id": "308-bay-avenue",
+      "address": "308 Bay Avenue",
+      "town": "Patchogue",
+      "before": "Listed in October 2024 at $675,000, reduced to $650,000, and expired in March 2025 after 101 days on the market.",
+      "result": "Listed with us May 13, 2025 at $599,999. Sold for $620,000, over asking, in 9 days. Closed August 8, 2025.",
+      "hidden": false,
+      "image": "/second-look/bay.webp",
+      "imageAlt": "Front of the home at 308 Bay Avenue, Patchogue",
+      "noWalkthrough": true
+    },
+    {
+      "id": "53-clearwater-avenue",
+      "address": "53 Clearwater Avenue",
+      "town": "Massapequa",
+      "before": "The home expired three times from 2020 to 2025, at prices as high as $1,799,999.",
+      "result": "Sold with us on December 1, 2026.",
+      "hidden": false,
+      "image": "/second-look/clearwater.webp",
+      "imageAlt": "Front of the home at 53 Clearwater Avenue, Massapequa"
+    },
+    {
+      "id": "234-division-avenue",
+      "address": "234 Division Avenue",
+      "town": "Massapequa",
+      "before": "Listed in September 2026 at $659,000 and pulled off the market after 20 days, with no price change and no sale.",
+      "result": "Listed with us October 20, 2026 at $579,999. Under contract in 13 days. Sold for $650,000.",
+      "hidden": false,
+      "image": "/second-look/division.webp",
+      "imageAlt": "Front of the home at 234 Division Avenue, Massapequa",
+      "walkthroughUrl": "https://www.instagram.com/reel/DeuReptjOZM/"
+    },
+    {
+      "id": "750-shore-walk",
+      "address": "750 Shore Walk",
+      "town": "Lindenhurst",
+      "before": "The home expired with other agents twice, once in 2022 and once in 2025.",
+      "result": "Sold with us on October 23, 2026.",
+      "hidden": true
+    }
+  ],
+  "changed_no_video": "A new marketing plan with Instagram and the buyer funnel, plus a clear pricing and launch strategy."
+}
