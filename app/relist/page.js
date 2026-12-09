@@ -18,7 +18,7 @@ import "./relist.css";
 
 const TITLE = "Your home didn't sell. Here's what we'd do differently.";
 const DESC = "See how Team Dynamic gets expired listings sold on Long Island, plus our recent results.";
-const OG_IMAGE = { url: "/og-relist.png", width: 1200, height: 630, alt: "Your home didn't sell. Here's what we'd do differently. Team Dynamic: Nick, Jeff and Lucas." };
+const OG_IMAGE = { url: "/og-relist.jpg", type: "image/jpeg", width: 1200, height: 630, alt: "Your home didn't sell. Here's what we'd do differently. Team Dynamic: Nick, Jeff and Lucas." };
 export const metadata = {
   title: TITLE,
   description: DESC,
