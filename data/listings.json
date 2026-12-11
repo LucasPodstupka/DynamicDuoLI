@@ -1,5 +1,5 @@
 {
-  "source": "OneKey MLS export team-deals-2026-12-08-active-pending.csv + team-deals-2026-12-08-sold-closed.csv (Matrix), exported 2026-12-08",
+  "source": "OneKey MLS export team-deals-2026-12-11.csv (Matrix), exported 2026-12-11",
   "listings": [
     {
       "mls": "1050377",
@@ -3327,6 +3327,31 @@
       "description": "Prestigious Polo Estates – Ready for Your Personal Touch! Golden opportunity to own in the sought-after Polo Estates community! This spacious Cadillac Split offers approximately. 2312 square feet of potential on a 70 x 110 lot –PVC Fenced Yard* perfect for entertaining friends and family. Key Features:3 Bedrooms / 2 Full Baths*Hardwood floors * Central Air Conditioning Replaced (2022)*Crown moldings in select areas*Oversized Living Room and formal Dining Room – ideal for gatherings*Eat-in Kitchen with sliding doors to deck*Stainless steel refrigerator and electric stove* Primary Bedroom includes Private full bath, Beautiful lake view from bedroom* Den with wood-burning fireplace* Spacious walk-up attic for added storage or future expansion* Several replaced windows*Updated gutters(2024)*Roof replaced 1999 (25 Yr life) 150 Amp electric service* 2-car garage with electric eye opener* 4 car Driveway* 3.5 ton 13 Seer heating system (2022) * Partially finished basement with utility room and plenty of storage* oak railings* Close to railroad, major highways, shopping, beaches & community pool* There is Gas in the Street for easy conversion. Taxes only $15,888.58 (does not reflect STAR exemption). “Home Sold strictly as-is – End The Space Race...Your golden opportunity awaits – bring your vision and make it yours. The possibilities are grand!",
       "photos": [
         "/listings/892682/00"
+      ],
+      "instagramUrl": null
+    },
+    {
+      "mls": "1070806",
+      "status": "Active",
+      "address": "1837 Dogwood Lane",
+      "town": "Seaford",
+      "county": "Nassau",
+      "listPrice": 1479999,
+      "soldPrice": null,
+      "soldDate": null,
+      "beds": 5,
+      "baths": 4.0,
+      "side": "listing",
+      "ourAgents": [
+        "Jeff Memisha"
+      ],
+      "listAgent": "Laura Dupkin Memisha SRES RENE",
+      "coListAgent": "Jeffrey Memisha",
+      "buyerAgent": null,
+      "coBuyerAgent": null,
+      "description": "",
+      "photos": [
+        "/listings/1070806/00"
       ],
       "instagramUrl": null
     }
