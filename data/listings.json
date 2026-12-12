@@ -3329,31 +3329,6 @@
         "/listings/892682/00"
       ],
       "instagramUrl": null
-    },
-    {
-      "mls": "1070806",
-      "status": "Active",
-      "address": "1837 Dogwood Lane",
-      "town": "Seaford",
-      "county": "Nassau",
-      "listPrice": 1479999,
-      "soldPrice": null,
-      "soldDate": null,
-      "beds": 5,
-      "baths": 4.0,
-      "side": "listing",
-      "ourAgents": [
-        "Jeff Memisha"
-      ],
-      "listAgent": "Laura Dupkin Memisha SRES RENE",
-      "coListAgent": "Jeffrey Memisha",
-      "buyerAgent": null,
-      "coBuyerAgent": null,
-      "description": "",
-      "photos": [
-        "/listings/1070806/00"
-      ],
-      "instagramUrl": null
     }
   ]
 }
