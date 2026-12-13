@@ -177,6 +177,26 @@
       "photos": [
         "/listings/office/1077796/00"
       ]
+    },
+    {
+      "mls": "1080745",
+      "status": "Active",
+      "address": "3697 Libby Lane",
+      "town": "Wantagh",
+      "county": "Nassau",
+      "listPrice": 869999,
+      "beds": 3,
+      "baths": 2.0,
+      "side": "office",
+      "listAgent": "Mary Capone",
+      "listAgents": [
+        "Mary Capone"
+      ],
+      "propertyType": "Residential",
+      "description": null,
+      "photos": [
+        "/listings/office/1080745/00"
+      ]
     }
   ]
 }
