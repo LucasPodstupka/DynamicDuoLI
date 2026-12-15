@@ -32,13 +32,14 @@ const niceTime = (iso) => { try { return new Date(iso).toLocaleString("en-US", {
 const digits = (s) => String(s || "").replace(/\D/g, "");
 const emailOk = (s) => !s || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 
-const COLS = [["at", "Signed in (ET)"], ["openHouse", "Open house"], ["mls", "MLS #"], ["name", "Name"], ["currentAddress", "Current address"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["emailed", "Emailed to team"], ["sheet", "Saved to sheet"]];
+const COLS = [["at", "Signed in (ET)"], ["ohAddress", "Open house address"], ["ohTown", "Open house town"], ["mls", "MLS #"], ["name", "Name"], ["currentAddress", "Current address"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["emailed", "Emailed to team"], ["sheet", "Saved to sheet"]];
 const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
 async function sendEmail(lead, accessKey, teamEmails) {
   if (!accessKey) return false;
   const lines = [
-    "Open house: " + lead.openHouse,
+    "Open house address: " + lead.ohAddress,
+    "Open house town: " + (lead.ohTown || "Not given"),
     "Signed in: " + niceTime(lead.at),
     "",
     "Name: " + lead.name,
@@ -54,13 +55,14 @@ async function sendEmail(lead, accessKey, teamEmails) {
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       access_key: accessKey,
-      subject: "Open House Sign-In — " + lead.openHouse,
+      subject: "Open House Sign-In — " + [lead.ohAddress, lead.ohTown].filter(Boolean).join(", "),
       from_name: "DynamicDuoLI Open House",
       cc: teamEmails.join(","),
       replyto: lead.email || "",
       botcheck: false,
       "Lead Type": "Open House Sign-In",
-      "Open House": lead.openHouse,
+      "Open House Address": lead.ohAddress,
+      "Open House Town": lead.ohTown,
       "Signed In": niceTime(lead.at),
       Name: lead.name,
       Phone: lead.phone,
@@ -95,7 +97,8 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
   const setAllLeads = (next) => { leadsRef.current = next; setLeads(next); save(LEADS, next); };
 
   useEffect(() => {
-    setCfg(load(KEY, null));
+    const c = load(KEY, null);
+    setCfg(c && !c.address ? { ...c, address: c.label || "", town: c.town || "" } : c);
     const l = load(LEADS, []); leadsRef.current = l; setLeads(l);
     const q = new URLSearchParams(location.search).get("listing");
     if (q && options.some((o) => o.id === q)) setPreselect(q);
@@ -126,7 +129,7 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submitLead(fields) {
-    const lead = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), at: easternIso(), openHouse: cfg.label, mls: cfg.id === OTHER ? "" : cfg.id, ...fields, emailed: false, sheet: "no" };
+    const lead = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), at: easternIso(), ohAddress: cfg.address, ohTown: cfg.town, mls: cfg.id === OTHER ? "" : cfg.id, ...fields, emailed: false, sheet: "no" };
     setAllLeads([...leadsRef.current, lead]); // saved on the iPad before anything is sent
     setView("thanks");
     const [emailed, sheet] = await Promise.all([sendEmail(lead, accessKey, teamEmails).catch(() => false), sendSheet(lead)]);
@@ -159,34 +162,52 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
 }
 
 function AddressPicker({ options, value, other, onValue, onOther, id = "ohk-listing" }) {
+  // Custom dropdown so each option can show the street on one line and the town on the next
+  // (a native <select> can't). Opens in place, big touch rows, scrolls if long.
+  const [open, setOpen] = useState(false);
   const groups = useMemo(() => [...new Set(options.map((o) => o.group))], [options]);
+  const sel = options.find((o) => o.id === value);
+  const pick = (v) => { onValue(v); setOpen(false); };
+  const Two = ({ a, t }) => (<span className="ohk-two"><b>{a}</b>{t ? <small>{t}</small> : null}</span>);
   return (
     <>
-      <label className="ohk-label" htmlFor={id}>Open house address</label>
-      <select id={id} className="ohk-input ohk-select" value={value} onChange={(e) => onValue(e.target.value)}>
-        <option value="">Choose the address…</option>
-        {groups.map((g) => (
-          <optgroup key={g} label={g}>
-            {options.filter((o) => o.group === g).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </optgroup>
-        ))}
-        <option value={OTHER}>Other address (type it in)</option>
-      </select>
+      <span className="ohk-label" id={id + "-l"}>Open house address</span>
+      <button type="button" id={id} className="ohk-input ohk-dd-btn" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={id + "-l " + id} onClick={() => setOpen((o) => !o)}>
+        {sel ? <Two a={sel.address} t={sel.town} /> : value === OTHER ? <Two a="Other address" t="Type it in below" /> : <span className="ohk-ph">Choose the address…</span>}
+      </button>
+      {open && (
+        <div className="ohk-dd-list" role="listbox" aria-labelledby={id + "-l"}>
+          {groups.map((g) => (
+            <div key={g}>
+              <div className="ohk-dd-group">{g}</div>
+              {options.filter((o) => o.group === g).map((o) => (
+                <button type="button" role="option" aria-selected={o.id === value} key={o.id} className={"ohk-dd-opt" + (o.id === value ? " on" : "")} onClick={() => pick(o.id)}><Two a={o.address} t={o.town} /></button>
+              ))}
+            </div>
+          ))}
+          <div className="ohk-dd-group">Not on the site</div>
+          <button type="button" role="option" aria-selected={value === OTHER} className={"ohk-dd-opt" + (value === OTHER ? " on" : "")} onClick={() => pick(OTHER)}><Two a="Other address" t="Type the street and town" /></button>
+        </div>
+      )}
       {value === OTHER && (
-        <input className="ohk-input" placeholder="Street, town" value={other} onChange={(e) => onOther(e.target.value)} aria-label="Other open house address" />
+        <div className="ohk-row2 ohk-other">
+          <div><label className="ohk-label" htmlFor={id + "-st"}>Street address</label><input id={id + "-st"} className="ohk-input" value={other.street} onChange={(e) => onOther({ ...other, street: e.target.value })} autoCapitalize="words" /></div>
+          <div><label className="ohk-label" htmlFor={id + "-tn"}>Town</label><input id={id + "-tn"} className="ohk-input" value={other.town} onChange={(e) => onOther({ ...other, town: e.target.value })} autoCapitalize="words" /></div>
+        </div>
       )}
     </>
   );
 }
+const joinLabel = (a, t) => [a, t].filter(Boolean).join(", ");
 const pickCfg = (options, value, other) => {
-  if (value === OTHER) return { id: OTHER, label: other.trim(), photo: null };
+  if (value === OTHER) { const address = other.street.trim(), town = other.town.trim(); return { id: OTHER, address, town, label: address ? joinLabel(address, town) : "", photo: null }; }
   const o = options.find((x) => x.id === value);
-  return o ? { id: o.id, label: o.label, photo: o.photo } : null;
+  return o ? { id: o.id, address: o.address, town: o.town, label: o.label, photo: o.photo } : null;
 };
 
 function Setup({ options, preselect, onDone }) {
   const [value, setValue] = useState(preselect || "");
-  const [other, setOther] = useState("");
+  const [other, setOther] = useState({ street: "", town: "" });
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [err, setErr] = useState("");
@@ -257,7 +278,8 @@ function SignIn({ cfg, onSubmit }) {
         {cfg.photo && <img className="ohk-hero-img" src={cfg.photo} alt="" />}
         <div className="ohk-hero-txt">
           <span className="ohk-eyebrow">Welcome to the open house</span>
-          <h1 className="ohk-h1">{cfg.label}</h1>
+          <h1 className="ohk-h1">{cfg.address}</h1>
+          {cfg.town && <p className="ohk-town">{cfg.town}</p>}
           <p className="ohk-sub">Please sign in before you take a look around.</p>
         </div>
       </div>
@@ -329,7 +351,7 @@ function Pin({ pinHash, onOk, onCancel }) {
 
 function Team({ cfg, options, leads, onClose, onChange, onRetry, onClear, onReset }) {
   const [value, setValue] = useState(cfg.id);
-  const [other, setOther] = useState(cfg.id === OTHER ? cfg.label : "");
+  const [other, setOther] = useState(cfg.id === OTHER ? { street: cfg.address, town: cfg.town } : { street: "", town: "" });
   const unsent = leads.filter((l) => !l.emailed).length;
   function download() {
     const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "emailed" ? (l.emailed ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
@@ -364,7 +386,7 @@ function Team({ cfg, options, leads, onClose, onChange, onRetry, onClear, onRese
               <tbody>
                 {[...leads].reverse().map((l) => (
                   <tr key={l.id}>
-                    <td>{niceTime(l.at)}</td><td>{l.openHouse}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.email}</td><td>{l.currentAddress}</td><td>{l.ownRent}</td>
+                    <td>{niceTime(l.at)}</td><td className="ohk-twocell"><b>{l.ohAddress}</b>{l.ohTown && <span>{l.ohTown}</span>}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.email}</td><td>{l.currentAddress}</td><td>{l.ownRent}</td>
                     <td>{l.agent === "Yes" ? (l.agentName + (l.agentContact ? " · " + l.agentContact : "")) : "No"}</td>
                     <td>{l.emailed ? "Emailed" : "Not yet"}</td>
                   </tr>
