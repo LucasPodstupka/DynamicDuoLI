@@ -611,7 +611,7 @@ function FollowUps({ leads, cfg, team, onSignedIn, onMarkSent, onServiceSent }) 
             {open === l.id && (
               <div className="ohk-fu-preview">
                 <div><b>To:</b> {l.email}</div>
-                {snd && <div><b>From:</b> {snd.name} &lt;{snd.fromEmail}&gt;</div>}
+                {snd && <div><b>From:</b> {snd.name} &lt;{snd.email}&gt;</div>}
                 {cc.length > 0 && <div><b>Cc:</b> {cc.join(", ")}</div>}
                 <div><b>Subject:</b> {fu.subject}</div>
                 <pre>{fu.body}</pre>
@@ -626,9 +626,7 @@ function FollowUps({ leads, cfg, team, onSignedIn, onMarkSent, onServiceSent }) 
 
 const isSent = (l) => !!(l.fuSentAt || l.fuServiceSentAt);
 
-// "Send all follow-ups": sends through /api/openhouse/followups (Resend) only after the team
-// confirms. Needs the team code once per iPad. Open email / Copy email stay as the fallback.
-// "Send all follow-ups": sends through /api/openhouse/followups (Resend) only after the signed-in
+// "Send all follow-ups": sends through /api/openhouse/followups (the host's Gmail) only after the signed-in
 // team member confirms. Emails come from whoever is signed in, cc the co-hosts. Open email /
 // Copy email stay as the fallback.
 function SendAll({ leads, cfg, team, onSignedIn, onServiceSent, onFailures }) {
@@ -638,12 +636,13 @@ function SendAll({ leads, cfg, team, onSignedIn, onServiceSent, onFailures }) {
   const [queue, setQueue] = useState([]);
   const [results, setResults] = useState([]);
   const [msg, setMsg] = useState("");
+  const [notSetupText, setNotSetupText] = useState("");
   const me = team && team.member ? memberById(team.member.id) : null;
 
   useEffect(() => {
     fetch("/api/openhouse/followups", { headers: team && team.token ? { Authorization: "Bearer " + team.token } : {}, cache: "no-store" })
       .then((r) => r.json())
-      .then((o) => setCfgState(o.configured ? "ready" : "not_setup"))
+      .then((o) => { setNotSetupText(o.message || ""); setCfgState(o.configured ? "ready" : "not_setup"); })
       .catch(() => setCfgState("offline"));
   }, [team]);
 
@@ -663,11 +662,11 @@ function SendAll({ leads, cfg, team, onSignedIn, onServiceSent, onFailures }) {
       const r = await fetch("/api/openhouse/followups", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + (team ? team.token : "") },
-        // structured fields only; the server rebuilds the email, From, Reply-To and Cc itself
+        // structured fields only; the server rebuilds the email, From and Cc itself
         body: JSON.stringify({ recipients: list.map((l) => ({ id: l.id, name: l.name, email: l.email, buyerTypes: l.buyerTypes || [], mls: l.mls || "", ohAddress: l.ohAddress, ohTown: l.ohTown || "", cohostIds: coOf(l) })) }),
       });
       const o = await r.json().catch(() => ({}));
-      if (r.status === 503 || o.error === "not_setup") { setCfgState("not_setup"); setStep("not_setup"); return; }
+      if (r.status === 503 || o.error === "not_setup") { setNotSetupText(o.message ? o.message.replace(/\. Use Open email.*$/, "") : ""); setCfgState("not_setup"); setStep("not_setup"); return; }
       if (r.status === 401) { setStep("signin"); return; }
       if (!o.ok || !Array.isArray(o.results)) out = list.map((l) => ({ id: l.id, ok: false, message: o.message || "Send failed" }));
       else out = o.results;
@@ -690,14 +689,14 @@ function SendAll({ leads, cfg, team, onSignedIn, onServiceSent, onFailures }) {
           <button type="button" className="ohk-submit ohk-sa-btn" onClick={start} disabled={!pending.length || cfgState === "checking"}>
             {pending.length ? "Send all follow-ups (" + pending.length + ")" : "All follow-ups sent"}
           </button>
-          {cfgState === "not_setup" && <span className="ohk-sa-hint">Sending isn't set up yet. Use Open email or Copy email for now.</span>}
+          {cfgState === "not_setup" && <span className="ohk-sa-hint">{notSetupText || "Sending isn't set up yet"}. Use Open email or Copy email for now.</span>}
         </div>
       )}
       {msg && <p className="ohk-err" role="alert">{msg}</p>}
       {step === "not_setup" && (
         <div className="ohk-sa-box" role="status">
-          <b>Sending isn't set up yet.</b>
-          <p>Follow-ups can't be sent from the site until the email service is connected. For now, use <b>Open email</b> or <b>Copy email</b> on each person below.</p>
+          <b>{notSetupText || "Sending isn't set up yet"}.</b>
+          <p>Follow-ups can't be sent from the site until {notSetupText && me ? me.first + "'s Gmail app password is added" : "sending is connected"}. For now, use <b>Open email</b> or <b>Copy email</b> on each person below.</p>
           <button type="button" className="ohk-ghost" onClick={() => setStep("idle")}>OK</button>
         </div>
       )}
@@ -709,7 +708,7 @@ function SendAll({ leads, cfg, team, onSignedIn, onServiceSent, onFailures }) {
       {step === "confirm" && me && (
         <div className="ohk-sa-box" role="dialog" aria-label="Confirm sending follow-ups">
           <b>Send {queue.length} follow-up email{queue.length === 1 ? "" : "s"}?</b>
-          <p className="ohk-sa-from">From <b>{me.name}</b> &lt;{me.fromEmail}&gt; · replies go to {me.email}{ccNames.length ? " · cc " + ccNames.join(", ") : ""} · signed "Thanks, {me.first}"</p>
+          <p className="ohk-sa-from">From <b>{me.name}</b> &lt;{me.email}&gt;{ccNames.length ? " · cc " + ccNames.join(", ") : ""} · signed "Thanks, {me.first}"</p>
           <ul className="ohk-sa-list">
             {queue.map((l) => <li key={l.id}><span>{l.name}</span><small>{l.email} · {followupEmail(l).templateName} · {[l.ohAddress, l.ohTown].filter(Boolean).join(", ")}</small></li>)}
           </ul>

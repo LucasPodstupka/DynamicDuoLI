@@ -1,55 +1,82 @@
+import nodemailer from "nodemailer";
 import { makeLimiter } from "../../../../lib/second-look";
 import { BUYER_TYPES, followupEmail, followupHtml } from "../../../../lib/openhouseFollowup";
 import { TEAM, cleanCohosts, fromHeader, memberById } from "../../../../lib/openhouseTeam";
 import { bearer, verifyToken } from "../../../../lib/openhouseSession";
 
 // "Send all follow-ups" from the /openhouse team panel. Sends the post-open-house follow-up
-// emails through Resend, ONLY when a signed-in team member taps the button and confirms.
+// emails through the host's own Gmail (Google Workspace, smtp.gmail.com:465) using that
+// person's Google app password, ONLY when the signed-in host taps the button and confirms.
 // Nothing calls this on its own.
 //
 // The email comes from whoever is signed in (the host):
-//   From:     "<Host full name> <host first name>@dynamicduoli.com"
-//   Reply-To: host's @therealtyadvisors.com address
-//   Cc:       co-hosts' @therealtyadvisors.com addresses (co-host ids stored on each lead)
+//   From:    "<Host full name> <host email @therealtyadvisors.com>"
+//   Cc:      co-hosts' @therealtyadvisors.com addresses (co-host ids stored on each lead)
 //   Sign-off: "Thanks, <Host first name>"
-// From, Reply-To, Cc and the sign-off are worked out here from the session and known team ids.
+// From, Cc and the sign-off are worked out here from the session and known team ids.
 //
 // Env (Vercel):
-//   RESEND_API_KEY             Resend API key (sending access)
 //   OPEN_HOUSE_SESSION_SECRET  secret used to sign team session tokens
-//   OPEN_HOUSE_PW_LUCAS / OPEN_HOUSE_PW_NICK / OPEN_HOUSE_PW_JEFF / OPEN_HOUSE_PW_ANGELA
-//   OPEN_HOUSE_RESEND_API_URL  optional, only for local testing against a mock Resend server
-// If RESEND_API_KEY or OPEN_HOUSE_SESSION_SECRET is missing, nothing is sent.
+//   OPEN_HOUSE_PW_LUCAS / OPEN_HOUSE_PW_NICK / OPEN_HOUSE_PW_JEFF / OPEN_HOUSE_PW_ANGELA  sign-in passwords
+//   OPEN_HOUSE_GMAIL_PW_LUCAS / _NICK / _JEFF / _ANGELA  each person's Google app password
+//   OPEN_HOUSE_SMTP_HOST / OPEN_HOUSE_SMTP_PORT / OPEN_HOUSE_SMTP_SECURE  optional, only for local testing against a mock SMTP server
+// If OPEN_HOUSE_SESSION_SECRET is missing, or the signed-in host has no app password set, nothing is sent.
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 const MAX_RECIPIENTS = 50;
+const DELAY_MS = 600; // pause between messages, well under Gmail's sending limits
 const allow = makeLimiter(20, 60_000);
 const BLOCKED = /74\s+w(est)?\.?\s+hoffman/i; // buyer-side only, never published
 
 const clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const setup = () => {
-  const key = process.env.RESEND_API_KEY || "";
-  const secret = process.env.OPEN_HOUSE_SESSION_SECRET || "";
-  return { key, ready: !!(key && secret) };
-};
-const notSetup = () => Response.json({ ok: false, error: "not_setup", message: "Sending isn't set up yet. Use Open email or Copy email for now." }, { status: 503 });
+// Google shows app passwords as "abcd efgh ijkl mnop"; spaces don't matter.
+const gmailPw = (m) => String(process.env[m.gmailPwEnv] || "").replace(/\s+/g, "");
+const hostReady = (m) => !!(process.env.OPEN_HOUSE_SESSION_SECRET && gmailPw(m));
+const notSetupMsg = (m) => "Sending isn't set up for " + m.name + " yet";
+const notSetup = (m) => Response.json({ ok: false, error: "not_setup", host: m ? m.name : undefined, message: (m ? notSetupMsg(m) : "Sending isn't set up yet") + ". Use Open email or Copy email for now." }, { status: 503 });
 const needSignin = () => Response.json({ ok: false, error: "signin_required", message: "Please sign in again with your team email." }, { status: 401 });
 
-// Panel asks this when it opens: is sending set up, and is the saved sign-in still good?
+function isAuthError(e) {
+  const code = e && e.responseCode;
+  const txt = String((e && (e.response || e.message)) || "");
+  return (e && e.code === "EAUTH") || code === 535 || code === 534 || /username and password not accepted|invalid login|application-specific password/i.test(txt);
+}
+
+function makeTransport(host) {
+  const testHost = process.env.OPEN_HOUSE_SMTP_HOST || "";
+  return nodemailer.createTransport({
+    host: testHost || "smtp.gmail.com",
+    port: Number(process.env.OPEN_HOUSE_SMTP_PORT) || 465,
+    secure: process.env.OPEN_HOUSE_SMTP_SECURE ? process.env.OPEN_HOUSE_SMTP_SECURE !== "false" : true,
+    auth: { user: host.email, pass: gmailPw(host) },
+    // self-signed cert only allowed for a local mock SMTP server
+    ...(testHost && ["127.0.0.1", "localhost"].includes(testHost) ? { tls: { rejectUnauthorized: false } } : {}),
+    pool: true,
+    maxConnections: 1, // one connection reused for the whole batch
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+  });
+}
+
+// Panel asks this when it opens: is sending set up for the signed-in host?
 export async function GET(req) {
-  const s = setup();
-  if (!s.ready) return Response.json({ ok: true, configured: false });
+  if (!process.env.OPEN_HOUSE_SESSION_SECRET) return Response.json({ ok: true, configured: false });
   const m = verifyToken(bearer(req), TEAM);
-  return Response.json({ ok: true, configured: true, signedIn: !!m, member: m ? { id: m.id, first: m.first, name: m.name } : null });
+  if (!m) return Response.json({ ok: true, configured: true, signedIn: false, member: null });
+  return Response.json({ ok: true, configured: hostReady(m), signedIn: true, member: { id: m.id, first: m.first, name: m.name }, message: hostReady(m) ? undefined : notSetupMsg(m) });
 }
 
 export async function POST(req) {
-  const s = setup();
-  if (!s.ready) return notSetup();
+  if (!process.env.OPEN_HOUSE_SESSION_SECRET) return notSetup(null);
   if (!allow()) return Response.json({ ok: false, error: "busy", message: "Too many tries. Wait a minute and try again." }, { status: 429 });
   const host = verifyToken(bearer(req), TEAM);
   if (!host) return needSignin();
+  if (!hostReady(host)) return notSetup(host);
 
   let b = {};
   try { b = await req.json(); } catch {}
@@ -57,10 +84,9 @@ export async function POST(req) {
   if (!list || !list.length) return Response.json({ ok: false, error: "empty", message: "No one to send to." }, { status: 400 });
   if (list.length > MAX_RECIPIENTS) return Response.json({ ok: false, error: "too_many", message: "Up to " + MAX_RECIPIENTS + " emails per send." }, { status: 400 });
 
-  const endpoint = process.env.OPEN_HOUSE_RESEND_API_URL || "https://api.resend.com/emails";
   const results = [];
   const seen = new Set();
-
+  const jobs = [];
   for (const r of list) {
     const id = clean(r && r.id, 60);
     const email = clean(r && r.email, 160);
@@ -77,31 +103,39 @@ export async function POST(req) {
     const key = email.toLowerCase() + "|" + lead.ohAddress.toLowerCase();
     if (seen.has(key)) { results.push({ id, ok: false, error: "duplicate", message: "Same email already in this send" }); continue; }
     seen.add(key);
+    jobs.push({ id, email, lead, cohosts: cleanCohosts(r && r.cohostIds, host.id).map(memberById) });
+  }
 
-    const cohosts = cleanCohosts(r && r.cohostIds, host.id).map(memberById);
-    const { subject, body } = followupEmail(lead, host.first);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + s.key, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: fromHeader(host),
-          to: [email],
-          ...(cohosts.length ? { cc: cohosts.map((c) => c.email) } : {}),
-          reply_to: host.email,
+  if (jobs.length) {
+    const transport = makeTransport(host);
+    // No separate login check: the first message logs in on the same pooled connection,
+    // and an auth error there marks the whole batch with the clear message.
+    for (let i = 0; i < jobs.length; i++) {
+      const j = jobs[i];
+      if (i > 0) await sleep(DELAY_MS);
+      const { subject, body } = followupEmail(j.lead, host.first);
+      try {
+        const info = await transport.sendMail({
+          from: { name: host.name, address: host.email },
+          to: j.email,
+          ...(j.cohosts.length ? { cc: j.cohosts.map((c) => c.email) } : {}),
           subject,
           text: body,
-          html: followupHtml(lead, host.first),
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (res.ok && out && out.id) results.push({ id, ok: true, messageId: String(out.id).slice(0, 80), from: fromHeader(host), cc: cohosts.map((c) => c.email) });
-      else results.push({ id, ok: false, error: "send_failed", message: clean((out && (out.message || out.error)) || "Send failed (" + res.status + ")", 160) });
-    } catch {
-      results.push({ id, ok: false, error: "send_failed", message: "Couldn't reach the email service" });
+          html: followupHtml(j.lead, host.first),
+        });
+        const rejected = (info.rejected || []).map(String);
+        if (rejected.length) results.push({ id: j.id, ok: false, error: "send_failed", message: "Gmail didn't accept " + rejected.join(", ") });
+        else results.push({ id: j.id, ok: true, messageId: String(info.messageId || "").slice(0, 120), from: fromHeader(host), cc: j.cohosts.map((c) => c.email) });
+      } catch (e) {
+        if (isAuthError(e)) {
+          results.push({ id: j.id, ok: false, error: "gmail_auth", message: "Gmail rejected the app password for " + host.name });
+          for (const rest of jobs.slice(i + 1)) results.push({ id: rest.id, ok: false, error: "gmail_auth", message: "Gmail rejected the app password for " + host.name });
+          break;
+        }
+        results.push({ id: j.id, ok: false, error: "send_failed", message: clean((e && e.response) || "Gmail couldn't send this one", 160) });
+      }
     }
+    transport.close();
   }
   return Response.json({ ok: true, results, sent: results.filter((x) => x.ok).length, failed: results.filter((x) => !x.ok).length });
 }
