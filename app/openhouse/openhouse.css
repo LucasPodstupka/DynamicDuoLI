@@ -116,3 +116,46 @@
 @media(min-width:1100px){.ohk-team{max-width:calc(100vw - 48px)}}
 /* Team panel: let long agent info wrap so more columns fit on screen. */
 .ohk-agentcell{white-space:normal!important;min-width:120px;max-width:220px}
+
+/* Team panel: Send all follow-ups */
+.ohk-sendall{margin:0 0 16px}
+.ohk-sa-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ohk-sa-btn{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:54px;margin-top:0;padding:10px 24px;font-size:17px}
+.ohk-sa-btn:disabled{opacity:.5;cursor:default}
+.ohk-sa-hint{font-size:14px;color:var(--muted)}
+.ohk-sa-box{border:1.5px solid var(--brass);border-radius:8px;background:#fff;padding:18px 20px}
+.ohk-sa-box>b{display:block;font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink-2)}
+.ohk-sa-box p{font-size:15px;color:var(--muted);margin-top:6px;line-height:1.45}
+.ohk-sa-code{max-width:320px;margin-top:12px;min-height:54px;font-size:20px}
+.ohk-sa-list{list-style:none;margin:12px 0 4px;padding:0;border:1px solid var(--line);border-radius:6px;max-height:440px;overflow:auto}
+.ohk-sa-list li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr);gap:2px 14px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.ohk-sa-list li:last-child{border-bottom:0}
+.ohk-sa-list li span{font-weight:600;color:var(--ink-2)}
+.ohk-sa-list li small{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.ohk-sa-list li em{grid-column:1/-1;font-style:normal;font-size:13px;font-weight:600}
+.ohk-sa-list li.ok em{color:#1f6b34}
+.ohk-sa-list li.bad em{color:#8c1d18}
+.ohk-sa-list li.bad{background:#fff6f5}
+.ohk-sa-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.ohk-tag.bad{background:#f8e1df;color:#8c1d18;text-transform:none;letter-spacing:0}
+@media(max-width:640px){.ohk-sa-list li{grid-template-columns:1fr}}
+
+/* Team sign-in and co-host checkboxes */
+.ohk-signin{max-width:640px}
+.ohk-teamlist{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:0 0 18px}
+.ohk-teamopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 16px;border:1.5px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font:inherit;color:var(--ink-2)}
+.ohk-teamopt b{font-size:17px}
+.ohk-teamopt small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.ohk-teamopt.on{border-color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass);background:#fbf8f1}
+.ohk-signin-actions .ohk-submit{margin-top:0}
+.ohk-signedas{font-size:15px;color:var(--muted);margin:0 0 14px}
+.ohk-signedas b{color:var(--ink-2)}
+.ohk-signedas-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ohk-signout{min-height:42px;padding:6px 16px}
+.ohk-cohosts{margin:4px 0 16px}
+.ohk-sa-from{margin-top:8px}
+.ohk-sa-from b{color:var(--ink-2)}
+.ohk-inline-signin .ohk{min-height:0;padding:0;background:none}
+.ohk-inline-signin .ohk-card{max-width:none;box-shadow:none;border:1.5px solid var(--brass)}
+.ohk-inline-signin{margin:0 0 16px}
+@media(max-width:640px){.ohk-teamlist{grid-template-columns:1fr}}
