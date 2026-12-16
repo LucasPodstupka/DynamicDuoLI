@@ -1,6 +1,5 @@
 import OpenHouseKiosk from "./OpenHouseKiosk";
 import { openHouseOptions } from "../../lib/listings";
-import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
 import "./openhouse.css";
 
 // Team-only open house sign-in for the iPad. Not linked from the nav, footer or sitemap,
@@ -14,5 +13,5 @@ export const metadata = {
 export const viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#1d2a3a" };
 
 export default function OpenHousePage() {
-  return <OpenHouseKiosk options={openHouseOptions()} accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} />;
+  return <OpenHouseKiosk options={openHouseOptions()} />;
 }

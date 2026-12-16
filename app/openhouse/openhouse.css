@@ -159,3 +159,16 @@
 .ohk-inline-signin .ohk-card{max-width:none;box-shadow:none;border:1.5px solid var(--brass)}
 .ohk-inline-signin{margin:0 0 16px}
 @media(max-width:640px){.ohk-teamlist{grid-template-columns:1fr}}
+
+/* round 6: open house times + end-of-open-house summary */
+.ohk-time-note{margin:10px 0 0}
+.ohk-summary{margin-top:22px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ohk-summary-head{margin:0 0 6px}
+.ohk-sumstatus{margin:0 0 6px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.ohk-sumstatus.ok{color:#1f6b3a;font-weight:600}
+.ohk-sumstatus.bad{color:#8c1d18;font-weight:600}
+.ohk-summary .ohk-times{margin-top:10px}
+.ohk-summary-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.ohk-summary-actions:empty{display:none}
+.ohk-summary-actions .ohk-submit{margin-top:0}
+input[type=time].ohk-input{min-height:62px}

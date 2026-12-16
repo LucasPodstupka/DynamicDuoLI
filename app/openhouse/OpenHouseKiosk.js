@@ -2,16 +2,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BUYER_TYPES, buyerTypeLabels, followupEmail, feedbackLink, mailtoHref } from "../../lib/openhouseFollowup";
 import { TEAM_PUBLIC, memberById, cleanCohosts } from "../../lib/openhouseTeam";
+import { easternDate, easternMs, fmtWindow, fmtTime } from "../../lib/openhouseSummary";
 
 // iPad open house sign-in. The team picks the open house address once (saved on this iPad,
 // locked behind a team PIN the team sets on the device), then visitors sign in one after another.
-// Each sign-in is saved on the iPad first, then emailed to the team inboxes through the same
-// Web3Forms pipeline as the site's other lead forms, and sent to /api/openhouse (Google Sheet
-// copy when OPEN_HOUSE_SHEET_WEBHOOK_URL is set). Unsent sign-ins retry automatically.
+// Each sign-in is saved on the iPad first and sent to /api/openhouse (Google Sheet copy when
+// OPEN_HOUSE_SHEET_WEBHOOK_URL is set). Unsent sheet copies retry automatically.
+// The team is NOT emailed after each sign-in. Instead, the team sets the open house start and end
+// time on setup, and after the end time the iPad asks /api/openhouse/summary to send ONE email
+// listing everyone who signed in (see the summary section below).
 
 const KEY = "ddli-openhouse-v1";
 const LEADS = "ddli-openhouse-leads-v1";
-const TSESS = "ddli-openhouse-team-session-v1"; // signed-in team member + session token, saved on this iPad only
+const TSESS = "ddli-openhouse-team-session-v1";
+const SUMS = "ddli-openhouse-summaries-v1"; // sessionId -> summary email status, saved on this iPad only
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); // signed-in team member + session token, saved on this iPad only
 const OTHER = "__other";
 
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -35,7 +40,7 @@ const niceTime = (iso) => { try { return new Date(iso).toLocaleString("en-US", {
 const digits = (s) => String(s || "").replace(/\D/g, "");
 const emailOk = (s) => !s || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 
-const COLS = [["at", "Signed in (ET)"], ["ohAddress", "Open house address"], ["ohTown", "Open house town"], ["mls", "MLS #"], ["name", "Name"], ["currentStreet", "Current street address"], ["currentTown", "Current town"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["buyerTypes", "Buyer type"], ["emailed", "Emailed to team"], ["sheet", "Saved to sheet"], ["fuTemplate", "Follow-up email version"], ["fuLink", "Feedback link"], ["fuSent", "Follow-up marked sent"], ["fuSentVia", "Follow-up sent by"], ["host", "Host"], ["cohosts", "Co-hosts"]];
+const COLS = [["at", "Signed in (ET)"], ["ohAddress", "Open house address"], ["ohTown", "Open house town"], ["mls", "MLS #"], ["name", "Name"], ["currentStreet", "Current street address"], ["currentTown", "Current town"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["buyerTypes", "Buyer type"], ["summary", "Summary sent"], ["sheet", "Saved to sheet"], ["fuTemplate", "Follow-up email version"], ["fuLink", "Feedback link"], ["fuSent", "Follow-up marked sent"], ["fuSentVia", "Follow-up sent by"], ["host", "Host"], ["cohosts", "Co-hosts"]];
 
 // Older sign-ins on the iPad stored one "currentAddress" ("street, town"). Split it for display.
 const curStreet = (l) => (l.currentStreet != null ? l.currentStreet : String(l.currentAddress || "").split(",")[0].trim());
@@ -48,53 +53,6 @@ const cohostEmails = (ids, hostId) => cleanCohosts(ids, hostId).map((id) => memb
 const senderFor = (l, team) => (team && team.member ? memberById(team.member.id) : null) || memberById(l.host) || null;
 const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
-async function sendEmail(lead, accessKey, teamEmails) {
-  if (!accessKey) return false;
-  const lines = [
-    "Open house address: " + lead.ohAddress,
-    "Open house town: " + (lead.ohTown || "Not given"),
-    "Signed in: " + niceTime(lead.at),
-    "",
-    "Name: " + lead.name,
-    "Phone: " + lead.phone,
-    "Email: " + (lead.email || "Not given"),
-    "Current street address: " + (curStreet(lead) || "Not given"),
-    "Current town: " + (curTown(lead) || "Not given"),
-    "Own or rent: " + (lead.ownRent || "Not given"),
-    "Working with an agent: " + lead.agent,
-    ...(lead.agent === "Yes" ? ["Agent: " + lead.agentName, "Agent phone / brokerage: " + lead.agentContact] : []),
-    "Buyer type: " + (buyerText(lead) || "Not given"),
-  ].join("\n");
-  const res = await fetch("https://api.web3forms.com/submit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      access_key: accessKey,
-      subject: "Open House Sign-In — " + [lead.ohAddress, lead.ohTown].filter(Boolean).join(", "),
-      from_name: "DynamicDuoLI Open House",
-      cc: teamEmails.join(","),
-      replyto: lead.email || "",
-      botcheck: false,
-      "Lead Type": "Open House Sign-In",
-      "Open House Address": lead.ohAddress,
-      "Open House Town": lead.ohTown,
-      "Signed In": niceTime(lead.at),
-      Name: lead.name,
-      Phone: lead.phone,
-      Email: lead.email,
-      "Current Street Address": curStreet(lead),
-      "Current Town": curTown(lead),
-      "Own or Rent": lead.ownRent,
-      "Working With Agent": lead.agent,
-      "Agent Name": lead.agentName,
-      "Agent Phone / Brokerage": lead.agentContact,
-      "Buyer Type": buyerText(lead),
-      message: "New open house sign-in:\n\n" + lines,
-    }),
-  });
-  const out = await res.json().catch(() => ({}));
-  return !!out.success;
-}
 async function sendSheet(lead) {
   try {
     const res = await fetch("/api/openhouse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
@@ -103,7 +61,7 @@ async function sendSheet(lead) {
   } catch { return "no"; }
 }
 
-export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
+export default function OpenHouseKiosk({ options }) {
   const [ready, setReady] = useState(false);
   const [cfg, setCfg] = useState(null); // { id, label, photo, pinHash }
   const [leads, setLeads] = useState([]);
@@ -111,16 +69,25 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
   const [preselect, setPreselect] = useState("");
   const [team, setTeam] = useState(null); // { token, member: { id, first, name, email }, exp }
   const [signinCfg, setSigninCfg] = useState("checking"); // checking | ready | not_setup | offline
+  const [summaries, setSummaries] = useState({}); // sessionId -> { status: sending|sent|failed, ... }
   const leadsRef = useRef([]);
+  const cfgRef = useRef(null);
+  const summariesRef = useRef({});
+  const teamRef = useRef(null);
+  cfgRef.current = cfg; teamRef.current = team;
 
   const setAllLeads = (next) => { leadsRef.current = next; setLeads(next); save(LEADS, next); };
 
   useEffect(() => {
     const q = new URLSearchParams(location.search).get("listing");
     if (q && options.some((o) => o.id === q)) setPreselect(q);
-    const c = load(KEY, null);
-    setCfg(c && !c.address ? { ...c, address: c.label || "", town: c.town || "" } : c);
-    const l = load(LEADS, []); leadsRef.current = l; setLeads(l);
+    let c = load(KEY, null);
+    if (c && !c.address) c = { ...c, address: c.label || "", town: c.town || "" };
+    if (c && !c.sessionId) { c = { ...c, sessionId: newId() }; save(KEY, c); }
+    setCfg(c);
+    // Older sign-ins (before sessions) belong to the open house that's set up now.
+    const l = load(LEADS, []).map((x) => (c && !x.sessionId ? { ...x, sessionId: c.sessionId } : x)); leadsRef.current = l; setLeads(l);
+    setSummaries(load(SUMS, {}));
     const t = load(TSESS, null);
     if (t && t.token && t.member && (!t.exp || t.exp * 1000 > Date.now())) setTeam(t);
     else if (t) localStorage.removeItem(TSESS);
@@ -142,16 +109,15 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
   }, [ready]);
   const signOutTeam = () => { localStorage.removeItem(TSESS); setTeam(null); };
 
-  // Retry anything that didn't reach the team inbox / sheet (offline at the open house, etc.).
+  // Retry anything that didn't reach the sheet (offline at the open house, etc.).
   const retrying = useRef(false);
   async function retryUnsent() {
     if (retrying.current) return;
     retrying.current = true;
     try {
-      for (const lead of leadsRef.current.filter((x) => !x.emailed || x.sheet === "no")) {
+      for (const lead of leadsRef.current.filter((x) => x.sheet === "no")) {
         const upd = { ...lead };
-        if (!upd.emailed) upd.emailed = await sendEmail(upd, accessKey, teamEmails).catch(() => false);
-        if (upd.sheet === "no") upd.sheet = await sendSheet(upd);
+        upd.sheet = await sendSheet(upd);
         setAllLeads(leadsRef.current.map((x) => (x.id === upd.id ? upd : x)));
       }
     } finally { retrying.current = false; }
@@ -166,12 +132,106 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submitLead(fields) {
-    const lead = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), at: easternIso(), ohAddress: cfg.address, ohTown: cfg.town, mls: cfg.id === OTHER ? "" : cfg.id, host: cfg.host || "", cohostIds: Array.isArray(cfg.cohostIds) ? cfg.cohostIds : [], ...fields, emailed: false, sheet: "no" };
+    const lead = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), at: easternIso(), sessionId: cfg.sessionId || "", ohAddress: cfg.address, ohTown: cfg.town, mls: cfg.id === OTHER ? "" : cfg.id, host: cfg.host || "", cohostIds: Array.isArray(cfg.cohostIds) ? cfg.cohostIds : [], ...fields, sheet: "no" };
     setAllLeads([...leadsRef.current, lead]); // saved on the iPad before anything is sent
     setView("thanks");
-    const [emailed, sheet] = await Promise.all([sendEmail(lead, accessKey, teamEmails).catch(() => false), sendSheet(lead)]);
-    setAllLeads(leadsRef.current.map((x) => (x.id === lead.id ? { ...x, emailed, sheet } : x)));
+    const sheet = await sendSheet(lead);
+    setAllLeads(leadsRef.current.map((x) => (x.id === lead.id ? { ...x, sheet } : x)));
   }
+
+  // ---- end-of-open-house summary ----------------------------------------------------------------
+  const sending = useRef(new Set());
+  function setSummary(sid, v) {
+    const stored = load(SUMS, {});
+    const next = { ...stored, [sid]: { ...(stored[sid] || {}), ...v } };
+    save(SUMS, next); summariesRef.current = next; setSummaries(next);
+  }
+  const sessionLeads = (sid) => leadsRef.current.filter((l) => !l.sessionId || l.sessionId === sid);
+
+  async function sendSummary(sid, early) {
+    const c = cfgRef.current;
+    if (!c || c.sessionId !== sid || sending.current.has(sid)) return;
+    const st = (load(SUMS, {})[sid] || {});
+    if (st.status === "sent") return;
+    sending.current.add(sid);
+    const endedEarly = early || !!st.endedEarly;
+    const endedAt = early ? easternIso() : st.endedAt || "";
+    setSummary(sid, { status: "sending", endedEarly, endedAt, tries: (st.tries || 0) + 1, lastTry: Date.now() });
+    const rows = sessionLeads(sid);
+    const t = teamRef.current;
+    // Signed-in host: sent through their Gmail to them (co-hosts cc'd) when their app password is set.
+    // Nobody signed in, or Gmail not set up: the server falls back to the team inbox.
+    let useToken = !!(t && t.token && c.host);
+    try {
+      const res = await fetch("/api/openhouse/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(useToken ? { Authorization: "Bearer " + t.token } : {}) },
+        body: JSON.stringify({
+          sessionId: sid, ohAddress: c.address, ohTown: c.town || "", mls: c.id === OTHER ? "" : c.id,
+          ohDate: c.ohDate || "", startTime: c.startTime || "", endTime: c.endTime || "",
+          cohostIds: Array.isArray(c.cohostIds) ? c.cohostIds : [], endedEarly, endedAt,
+          rows: rows.map((l) => ({ at: l.at, ohAddress: l.ohAddress, name: l.name, currentStreet: curStreet(l), currentTown: curTown(l), phone: l.phone, email: l.email, ownRent: l.ownRent, agent: l.agent, agentName: l.agentName, agentContact: l.agentContact, buyerTypes: l.buyerTypes || [] })),
+        }),
+      });
+      let o = await res.json().catch(() => ({}));
+      if (res.status === 401 && useToken) {
+        // Team sign-in expired: still get the summary to the team inbox (Web3Forms fallback).
+        useToken = false;
+        const res2 = await fetch("/api/openhouse/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          sessionId: sid, ohAddress: c.address, ohTown: c.town || "", mls: c.id === OTHER ? "" : c.id,
+          ohDate: c.ohDate || "", startTime: c.startTime || "", endTime: c.endTime || "",
+          cohostIds: Array.isArray(c.cohostIds) ? c.cohostIds : [], endedEarly, endedAt,
+          rows: rows.map((l) => ({ at: l.at, ohAddress: l.ohAddress, name: l.name, currentStreet: curStreet(l), currentTown: curTown(l), phone: l.phone, email: l.email, ownRent: l.ownRent, agent: l.agent, agentName: l.agentName, agentContact: l.agentContact, buyerTypes: l.buyerTypes || [] })),
+        }) });
+        o = await res2.json().catch(() => ({}));
+      }
+      if (o.ok) setSummary(sid, { status: "sent", at: easternIso(), via: o.via, to: o.to, cc: o.cc || [], count: rows.length });
+      else setSummary(sid, { status: "failed", error: o.message || "Send failed" });
+    } catch {
+      setSummary(sid, { status: "failed", error: "Couldn't reach the site" });
+    } finally { sending.current.delete(sid); }
+  }
+
+  function checkSummary() {
+    const c = cfgRef.current;
+    if (!c || !c.sessionId) return;
+    const st = load(SUMS, {})[c.sessionId] || {};
+    if (st.status === "sent" || sending.current.has(c.sessionId)) return;
+    const endMs = easternMs(c.ohDate, c.endTime);
+    const due = st.endedEarly || (!Number.isNaN(endMs) && Date.now() >= endMs);
+    if (!due) return;
+    // A "sending" left behind by a closed tab counts as failed after 2 minutes.
+    if (st.status === "sending" && Date.now() - (st.lastTry || 0) < 120000) return;
+    // Back off a little between retries after a failure.
+    if (st.status === "failed" && Date.now() - (st.lastTry || 0) < 60000) return;
+    sendSummary(c.sessionId, false);
+  }
+  useEffect(() => {
+    if (!ready) return;
+    checkSummary();
+    const t = setInterval(checkSummary, 20000);
+    const on = () => { if (document.visibilityState === "visible") checkSummary(); };
+    addEventListener("online", on);
+    document.addEventListener("visibilitychange", on);
+    return () => { clearInterval(t); removeEventListener("online", on); document.removeEventListener("visibilitychange", on); };
+  }, [ready, cfg]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const endNow = () => {
+    const c = cfgRef.current;
+    if (!c || !c.sessionId) return;
+    const st = load(SUMS, {})[c.sessionId] || {};
+    if (st.status === "sent") return;
+    sendSummary(c.sessionId, true);
+  };
+  const retrySummary = () => {
+    const c = cfgRef.current;
+    if (!c || !c.sessionId) return;
+    const st = load(SUMS, {})[c.sessionId] || {};
+    if (st.status === "sent") return;
+    setSummary(c.sessionId, { lastTry: 0 });
+    sendSummary(c.sessionId, false);
+  };
+  // ------------------------------------------------------------------------------------------------
 
   if (!ready) return <main className="ohk"><div className="ohk-loading">Loading…</div></main>;
   const onSignedIn = (t) => { save(TSESS, t); setTeam(t); };
@@ -195,13 +255,19 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
       )}
       {view === "pin" && <Pin pinHash={cfg.pinHash} onCancel={() => setView("form")} onOk={() => setView("team")} />}
       {view === "team" && (
-        <Team cfg={cfg} options={options} leads={leads} team={team} signinCfg={signinCfg} onSignedIn={onSignedIn} onSignOut={signOutTeam} onClose={() => setView("form")}
-          onChange={(c) => { const n = { ...cfg, ...c }; save(KEY, n); setCfg(n); setView("form"); }}
+        <Team cfg={cfg} options={options} leads={leads} team={team} signinCfg={signinCfg} summary={summaries[cfg.sessionId] || null} onEndNow={endNow} onRetrySummary={retrySummary} onSignedIn={onSignedIn} onSignOut={signOutTeam} onClose={() => setView("form")}
+          onChange={(c) => {
+            let n = { ...cfg, ...c };
+            // A different address after this open house's summary already went out = a new open house.
+            const sent = (load(SUMS, {})[cfg.sessionId] || {}).status === "sent";
+            if (sent && c.address && (c.address !== cfg.address || (c.town || "") !== (cfg.town || ""))) n = { ...n, sessionId: newId(), ohDate: easternDate(), startTime: "", endTime: "" }; // new times needed
+            save(KEY, n); setCfg(n); setView("form");
+          }}
           onRetry={retryUnsent}
           onMarkSent={(id) => setAllLeads(leadsRef.current.map((x) => (x.id === id ? { ...x, fuSentAt: easternIso() } : x)))}
           onServiceSent={(ids) => setAllLeads(leadsRef.current.map((x) => (ids.includes(x.id) ? { ...x, fuServiceSentAt: easternIso() } : x)))}
           onClear={() => { setAllLeads([]); }}
-          onReset={() => { localStorage.removeItem(KEY); localStorage.removeItem(TSESS); setTeam(null); setAllLeads([]); setCfg(null); setView("form"); }} />
+          onReset={() => { localStorage.removeItem(KEY); localStorage.removeItem(TSESS); localStorage.removeItem(SUMS); summariesRef.current = {}; setSummaries({}); setTeam(null); setAllLeads([]); setCfg(null); setView("form"); }} />
       )}
     </main>
   );
@@ -322,21 +388,36 @@ function CohostPicker({ host, value, onChange }) {
   );
 }
 
+// Required start + end time for today's open house. <input type="time"> uses the iPad's clock.
+function TimeFields({ start, end, onStart, onEnd, id = "ohk" }) {
+  return (
+    <div className="ohk-row2 ohk-times">
+      <div><label className="ohk-label" htmlFor={id + "-start"}>Open house starts <em>*</em></label><input id={id + "-start"} className="ohk-input" type="time" value={start} onChange={(e) => onStart(e.target.value)} /></div>
+      <div><label className="ohk-label" htmlFor={id + "-end"}>Open house ends <em>*</em></label><input id={id + "-end"} className="ohk-input" type="time" value={end} onChange={(e) => onEnd(e.target.value)} /></div>
+    </div>
+  );
+}
+const timeError = (start, end) => (!start || !end ? "Set the open house start and end time." : end <= start ? "The end time has to be after the start time." : "");
+
 function Setup({ options, preselect, team, onDone }) {
   const [value, setValue] = useState(preselect || "");
   const [other, setOther] = useState({ street: "", town: "" });
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [cohosts, setCohosts] = useState([]);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
   const [err, setErr] = useState("");
   const host = team && team.member ? team.member.id : "";
   async function go(e) {
     e.preventDefault();
     const c = pickCfg(options, value, other);
     if (!c || !c.label) return setErr("Pick the open house address.");
+    const te = timeError(start, end);
+    if (te) return setErr(te);
     if (!/^\d{4,8}$/.test(pin)) return setErr("Set a team PIN of 4 to 8 digits.");
     if (pin !== pin2) return setErr("The two PINs don't match.");
-    onDone({ ...c, host, cohostIds: cleanCohosts(cohosts, host), pinHash: await hashPin(pin), setAt: new Date().toISOString() });
+    onDone({ ...c, host, cohostIds: cleanCohosts(cohosts, host), pinHash: await hashPin(pin), setAt: new Date().toISOString(), sessionId: newId(), ohDate: easternDate(), startTime: start, endTime: end });
   }
   return (
     <main className="ohk ohk-setup">
@@ -344,12 +425,14 @@ function Setup({ options, preselect, team, onDone }) {
         <div className="ohk-card-head">
           <span className="ohk-eyebrow">Team setup</span>
           <h1 className="ohk-h1">Open house sign-in</h1>
-          <p className="ohk-sub">Pick the address for today, then set a team PIN. Visitors can't change the address or see sign-ins without the PIN.</p>
+          <p className="ohk-sub">Pick the address and times for today, then set a team PIN. Visitors can't change the address or see sign-ins without the PIN.</p>
         </div>
         <div className="ohk-body">
           {host && <p className="ohk-signedas">Signed in as <b>{team.member.name}</b> · {team.member.email}</p>}
           <AddressPicker options={options} value={value} other={other} onValue={setValue} onOther={setOther} />
           {host && <CohostPicker host={host} value={cohosts} onChange={setCohosts} />}
+          <TimeFields start={start} end={end} onStart={(v) => { setStart(v); setErr(""); }} onEnd={(v) => { setEnd(v); setErr(""); }} />
+          <p className="ohk-note ohk-time-note">After the end time, one email with everyone who signed in goes to {host ? "you" + (cohosts.length ? " (co-hosts cc'd)" : "") : "the team inbox"}. No emails go out after each sign-in.</p>
           <div className="ohk-row2">
             <div><label className="ohk-label" htmlFor="ohk-pin">Team PIN</label><input id="ohk-pin" className="ohk-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(digits(e.target.value).slice(0, 8))} /></div>
             <div><label className="ohk-label" htmlFor="ohk-pin2">Repeat PIN</label><input id="ohk-pin2" className="ohk-input" type="password" inputMode="numeric" autoComplete="off" value={pin2} onChange={(e) => setPin2(digits(e.target.value).slice(0, 8))} /></div>
@@ -487,15 +570,37 @@ function Pin({ pinHash, onOk, onCancel }) {
   );
 }
 
-function Team({ cfg, options, leads, team, signinCfg, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
+function Team({ cfg, options, leads, team, signinCfg, summary, onEndNow, onRetrySummary, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
   const [value, setValue] = useState(cfg.id);
   const [other, setOther] = useState(cfg.id === OTHER ? { street: cfg.address, town: cfg.town } : { street: "", town: "" });
   const me = team && team.member ? team.member : null;
   const [cohosts, setCohosts] = useState(() => cleanCohosts(cfg.cohostIds, me ? me.id : cfg.host));
   const [signingIn, setSigningIn] = useState(false);
-  const unsent = leads.filter((l) => !l.emailed).length;
+  const hasTimes = !!(cfg.startTime && cfg.endTime && cfg.ohDate);
+  const [tStart, setTStart] = useState(cfg.startTime || "");
+  const [tEnd, setTEnd] = useState(cfg.endTime || "");
+  const [tErr, setTErr] = useState("");
+  const sheetUnsent = leads.filter((l) => l.sheet === "no").length;
+  const sessLeads = leads.filter((l) => !l.sessionId || l.sessionId === cfg.sessionId);
+  const sumSent = !!(summary && summary.status === "sent");
+  const endMs = easternMs(cfg.ohDate, cfg.endTime);
+  const endPassed = !Number.isNaN(endMs) && Date.now() >= endMs;
+  function saveTimes() {
+    const te = timeError(tStart, tEnd);
+    if (te) return setTErr(te);
+    setTErr("");
+    onChange({ startTime: tStart, endTime: tEnd, ohDate: cfg.ohDate || easternDate() });
+  }
+  const ccList = (summary && Array.isArray(summary.cc) ? summary.cc : []).join(", ");
+  let sumText;
+  if (!summary || !summary.status) {
+    sumText = !hasTimes ? "Set the open house times below so the summary can go out."
+      : "Summary goes out after " + fmtTime(cfg.endTime) + " with everyone who signed in (" + sessLeads.length + " so far). The sign-in page needs to be open on this iPad at some point after the end time.";
+  } else if (summary.status === "sending") sumText = "Sending the summary…";
+  else if (summary.status === "sent") sumText = "Summary sent to " + (summary.to || "the team") + (ccList ? " (cc " + ccList + ")" : "") + " at " + niceTime(summary.at).replace(/^.*?, /, "") + " · " + (summary.count || 0) + " sign-in" + (summary.count === 1 ? "" : "s");
+  else sumText = "Summary failed, retry" + (summary.error ? " (" + summary.error + ")" : "") + ". It also retries by itself while this page is open.";
   function download() {
-    const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "currentStreet" ? curStreet(l) : k === "currentTown" ? curTown(l) : k === "buyerTypes" ? buyerText(l) : k === "fuTemplate" ? (l.email ? followupEmail(l).templateName : "") : k === "fuLink" ? (l.email ? feedbackLink(l) : "") : k === "fuSent" ? (l.email ? (l.fuServiceSentAt || l.fuSentAt ? "Yes" : "No") : "") : k === "fuSentVia" ? (l.email ? (l.fuServiceSentAt ? "Send all" : l.fuSentAt ? "By hand" : "") : "") : k === "host" ? hostName(l.host) : k === "cohosts" ? cohostNames(l.cohostIds) : k === "emailed" ? (l.emailed ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
+    const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "currentStreet" ? curStreet(l) : k === "currentTown" ? curTown(l) : k === "buyerTypes" ? buyerText(l) : k === "fuTemplate" ? (l.email ? followupEmail(l).templateName : "") : k === "fuLink" ? (l.email ? feedbackLink(l) : "") : k === "fuSent" ? (l.email ? (l.fuServiceSentAt || l.fuSentAt ? "Yes" : "No") : "") : k === "fuSentVia" ? (l.email ? (l.fuServiceSentAt ? "Send all" : l.fuSentAt ? "By hand" : "") : "") : k === "host" ? hostName(l.host) : k === "cohosts" ? cohostNames(l.cohostIds) : k === "summary" ? (sumSent && (!l.sessionId || l.sessionId === cfg.sessionId) ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
     const blob = new Blob([rows.map((r) => r.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -523,32 +628,51 @@ function Team({ cfg, options, leads, team, signinCfg, onSignedIn, onSignOut, onC
           ) : null}
           <button type="button" className="ohk-submit ohk-submit-sm" onClick={() => { const c = pickCfg(options, value, other); if (c && c.label) onChange(me ? { ...c, host: me.id, cohostIds: cleanCohosts(cohosts, me.id) } : { ...c, host: cfg.host || "", cohostIds: cfg.cohostIds || [] }); }}>Save address{me ? " & co-hosts" : ""}</button>
 
+          <div className="ohk-summary">
+            <div className="ohk-leadhead ohk-summary-head">
+              <h3 className="ohk-h3">{hasTimes ? "Open house " + fmtWindow(cfg.startTime, cfg.endTime) : "Open house times not set"}</h3>
+            </div>
+            <p className={"ohk-sumstatus" + (summary && summary.status === "sent" ? " ok" : summary && summary.status === "failed" ? " bad" : "")} role="status">{sumText}</p>
+            {(!hasTimes || !sumSent) && (
+              <>
+                <TimeFields id="ohk-t" start={tStart} end={tEnd} onStart={setTStart} onEnd={setTEnd} />
+                {tErr && <p className="ohk-err" role="alert">{tErr}</p>}
+              </>
+            )}
+            <div className="ohk-actions ohk-summary-actions">
+              {(!hasTimes || !sumSent) && (tStart !== (cfg.startTime || "") || tEnd !== (cfg.endTime || "")) && <button type="button" className="ohk-ghost" onClick={saveTimes}>Save times</button>}
+              {!sumSent && summary && summary.status === "failed" && <button type="button" className="ohk-submit ohk-submit-sm ohk-sa-btn" onClick={onRetrySummary}>Retry summary</button>}
+              {!sumSent && hasTimes && !(summary && summary.status === "sending") && !endPassed && !(summary && summary.endedEarly) && (
+                <button type="button" className="ohk-ghost" onClick={() => { if (confirm("End the open house now and email the summary of everyone who signed in (" + sessLeads.length + ")?")) onEndNow(); }}>End open house now</button>
+              )}
+            </div>
+          </div>
+
           <div className="ohk-leadhead">
             <h3 className="ohk-h3">Sign-ins on this iPad ({leads.length})</h3>
             <div className="ohk-actions">
-              {unsent > 0 && <button type="button" className="ohk-ghost" onClick={onRetry}>Resend {unsent} unsent</button>}
+              {sheetUnsent > 0 && <button type="button" className="ohk-ghost" onClick={onRetry}>Retry {sheetUnsent} not saved to sheet</button>}
               <button type="button" className="ohk-ghost" onClick={download} disabled={!leads.length}>Download CSV</button>
             </div>
           </div>
           <div className="ohk-tablewrap">
             <table className="ohk-table">
-              <thead><tr><th>Time</th><th>Open house</th><th>Name</th><th>Phone</th><th>Email</th><th>Current street</th><th>Current town</th><th>Own/Rent</th><th>Agent</th><th>Buyer type</th><th>Sent</th></tr></thead>
+              <thead><tr><th>Time</th><th>Open house</th><th>Name</th><th>Phone</th><th>Email</th><th>Current street</th><th>Current town</th><th>Own/Rent</th><th>Agent</th><th>Buyer type</th></tr></thead>
               <tbody>
                 {[...leads].reverse().map((l) => (
                   <tr key={l.id}>
                     <td>{niceTime(l.at)}</td><td className="ohk-twocell"><b>{l.ohAddress}</b>{l.ohTown && <span>{l.ohTown}</span>}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.email}</td><td>{curStreet(l)}</td><td>{curTown(l)}</td><td>{l.ownRent}</td>
                     <td className="ohk-agentcell">{l.agent === "Yes" ? (l.agentName + (l.agentContact ? " · " + l.agentContact : "")) : "No"}</td>
                     <td>{buyerText(l)}</td>
-                    <td>{l.emailed ? "Emailed" : "Not yet"}</td>
                   </tr>
                 ))}
-                {!leads.length && <tr><td colSpan={12} className="ohk-empty">No sign-ins yet.</td></tr>}
+                {!leads.length && <tr><td colSpan={11} className="ohk-empty">No sign-ins yet.</td></tr>}
               </tbody>
             </table>
           </div>
           <FollowUps leads={leads} cfg={cfg} team={team} onSignedIn={onSignedIn} onMarkSent={onMarkSent} onServiceSent={onServiceSent} />
           <div className="ohk-danger">
-            <button type="button" className="ohk-ghost" onClick={() => { if (confirm(unsent ? unsent + " sign-in(s) haven't been emailed yet. Clear anyway?" : "Clear the sign-in list from this iPad? (Emailed copies stay in your inbox.)")) onClear(); }}>Clear list from this iPad</button>
+            <button type="button" className="ohk-ghost" onClick={() => { if (confirm(!sumSent && leads.length ? "The summary email for this open house hasn't gone out yet. Clear the sign-in list anyway?" : "Clear the sign-in list from this iPad?")) onClear(); }}>Clear list from this iPad</button>
             <button type="button" className="ohk-ghost" onClick={() => { if (confirm("Reset this iPad? This removes the address, the PIN, your team sign-in and the sign-in list.")) onReset(); }}>Reset iPad</button>
           </div>
         </div>
