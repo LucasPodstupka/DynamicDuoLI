@@ -1,0 +1,33 @@
+/* /openhouse/feedback: public feedback page linked from the team's follow-up emails. */
+.ohf-brandlink{display:flex;align-items:center;gap:12px;text-decoration:none}
+.ohf-wrap{max-width:760px;margin:0 auto;padding:30px 24px 0}
+.ohf-head{margin-bottom:20px}
+.ohf-addr{display:flex;flex-direction:column;margin-top:10px;line-height:1.25}
+.ohf-addr b{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--ink-2)}
+.ohf-addr span{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--brass-deep)}
+.ohf-field{margin-top:24px}
+.ohf-textarea{min-height:120px;font-size:18px;line-height:1.45;resize:vertical}
+.ohf-hint{font-size:15px;color:var(--muted);margin:-2px 0 12px;line-height:1.45}
+.ohf-rating{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ohf-rate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;border:1.5px solid var(--line-2);background:#fff;border-radius:6px;cursor:pointer;font-family:inherit;color:var(--ink-2);padding:8px 4px}
+.ohf-rate b{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1}
+.ohf-rate span{font-size:13px;color:var(--muted)}
+.ohf-rate.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.ohf-rate.on span{color:#d9c8a4}
+.ohf-consult{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ohf-consult .ohk-choice{font-size:17px;min-height:58px;padding:6px 8px}
+.ohf-contact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:24px}
+.ohf .ohk-input{min-height:56px;font-size:18px}
+.ohf .ohk-submit:disabled{opacity:.6}
+.ohf-thanks{text-align:center;display:flex;flex-direction:column;align-items:center;padding-top:60px}
+.ohf-thanks .ohk-sub{max-width:520px;margin-top:8px}
+.ohf-links{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap;justify-content:center}
+.ohf-link{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:56px;margin-top:0;padding:10px 26px;font-size:18px;text-decoration:none}
+@media(max-width:640px){
+  .ohf-wrap{padding:22px 16px 0}
+  .ohf-rating{gap:6px}
+  .ohf-rate{min-height:68px}
+  .ohf-rate span{font-size:11px}
+  .ohf-consult{grid-template-columns:1fr 1fr}
+  .ohf-contact{grid-template-columns:1fr}
+}

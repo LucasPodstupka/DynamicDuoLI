@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BUYER_TYPES, buyerTypeLabels, followupEmail, feedbackLink, mailtoHref } from "../../lib/openhouseFollowup";
 
 // iPad open house sign-in. The team picks the open house address once (saved on this iPad,
 // locked behind a team PIN the team sets on the device), then visitors sign in one after another.
@@ -32,7 +33,12 @@ const niceTime = (iso) => { try { return new Date(iso).toLocaleString("en-US", {
 const digits = (s) => String(s || "").replace(/\D/g, "");
 const emailOk = (s) => !s || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 
-const COLS = [["at", "Signed in (ET)"], ["ohAddress", "Open house address"], ["ohTown", "Open house town"], ["mls", "MLS #"], ["name", "Name"], ["currentAddress", "Current address"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["emailed", "Emailed to team"], ["sheet", "Saved to sheet"]];
+const COLS = [["at", "Signed in (ET)"], ["ohAddress", "Open house address"], ["ohTown", "Open house town"], ["mls", "MLS #"], ["name", "Name"], ["currentStreet", "Current street address"], ["currentTown", "Current town"], ["phone", "Phone"], ["email", "Email"], ["ownRent", "Own or rent"], ["agent", "Working with an agent"], ["agentName", "Agent name"], ["agentContact", "Agent phone / brokerage"], ["buyerTypes", "Buyer type"], ["emailed", "Emailed to team"], ["sheet", "Saved to sheet"], ["fuTemplate", "Follow-up email version"], ["fuLink", "Feedback link"], ["fuSent", "Follow-up marked sent"]];
+
+// Older sign-ins on the iPad stored one "currentAddress" ("street, town"). Split it for display.
+const curStreet = (l) => (l.currentStreet != null ? l.currentStreet : String(l.currentAddress || "").split(",")[0].trim());
+const curTown = (l) => (l.currentTown != null ? l.currentTown : String(l.currentAddress || "").split(",").slice(1).join(",").trim());
+const buyerText = (l) => buyerTypeLabels(l.buyerTypes).join(", ");
 const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
 async function sendEmail(lead, accessKey, teamEmails) {
@@ -45,10 +51,12 @@ async function sendEmail(lead, accessKey, teamEmails) {
     "Name: " + lead.name,
     "Phone: " + lead.phone,
     "Email: " + (lead.email || "Not given"),
-    "Current address: " + (lead.currentAddress || "Not given"),
+    "Current street address: " + (curStreet(lead) || "Not given"),
+    "Current town: " + (curTown(lead) || "Not given"),
     "Own or rent: " + (lead.ownRent || "Not given"),
     "Working with an agent: " + lead.agent,
     ...(lead.agent === "Yes" ? ["Agent: " + lead.agentName, "Agent phone / brokerage: " + lead.agentContact] : []),
+    "Buyer type: " + (buyerText(lead) || "Not given"),
   ].join("\n");
   const res = await fetch("https://api.web3forms.com/submit", {
     method: "POST",
@@ -67,11 +75,13 @@ async function sendEmail(lead, accessKey, teamEmails) {
       Name: lead.name,
       Phone: lead.phone,
       Email: lead.email,
-      "Current Address": lead.currentAddress,
+      "Current Street Address": curStreet(lead),
+      "Current Town": curTown(lead),
       "Own or Rent": lead.ownRent,
       "Working With Agent": lead.agent,
       "Agent Name": lead.agentName,
       "Agent Phone / Brokerage": lead.agentContact,
+      "Buyer Type": buyerText(lead),
       message: "New open house sign-in:\n\n" + lines,
     }),
   });
@@ -154,6 +164,7 @@ export default function OpenHouseKiosk({ options, accessKey, teamEmails }) {
         <Team cfg={cfg} options={options} leads={leads} onClose={() => setView("form")}
           onChange={(c) => { const n = { ...cfg, ...c }; save(KEY, n); setCfg(n); setView("form"); }}
           onRetry={retryUnsent}
+          onMarkSent={(id) => setAllLeads(leadsRef.current.map((x) => (x.id === id ? { ...x, fuSentAt: easternIso() } : x)))}
           onClear={() => { setAllLeads([]); }}
           onReset={() => { localStorage.removeItem(KEY); setAllLeads([]); setCfg(null); setView("form"); }} />
       )}
@@ -242,7 +253,7 @@ function Setup({ options, preselect, onDone }) {
   );
 }
 
-const EMPTY = { name: "", currentAddress: "", phone: "", email: "", ownRent: "", agent: false, agentName: "", agentContact: "", website: "" };
+const EMPTY = { name: "", currentStreet: "", currentTown: "", phone: "", email: "", ownRent: "", agent: false, agentName: "", agentContact: "", buyerTypes: [], website: "" };
 
 function SignIn({ cfg, onSubmit }) {
   const [f, setF] = useState(EMPTY);
@@ -265,9 +276,10 @@ function SignIn({ cfg, onSubmit }) {
     }
     setErr("");
     onSubmit({
-      name: f.name.trim(), currentAddress: f.currentAddress.trim(), phone: f.phone.trim(), email: f.email.trim(),
+      name: f.name.trim(), currentStreet: f.currentStreet.trim(), currentTown: f.currentTown.trim(), phone: f.phone.trim(), email: f.email.trim(),
       ownRent: f.ownRent, agent: f.agent ? "Yes" : "No",
       agentName: f.agent ? f.agentName.trim() : "", agentContact: f.agent ? f.agentContact.trim() : "",
+      buyerTypes: BUYER_TYPES.filter(([k]) => f.buyerTypes.includes(k)).map(([k]) => k),
     });
     setF(EMPTY); setBad({});
   }
@@ -288,7 +300,8 @@ function SignIn({ cfg, onSubmit }) {
         <div className="ohk-body">
           <div className="ohk-grid">
             <div className="ohk-full"><label className="ohk-label" htmlFor="ohk-name">Name <em>*</em></label><input id="ohk-name" className={cls("name")} value={f.name} onChange={set("name")} autoCapitalize="words" enterKeyHint="next" /></div>
-            <div className="ohk-full"><label className="ohk-label" htmlFor="ohk-addr">Current address</label><input id="ohk-addr" className="ohk-input" value={f.currentAddress} onChange={set("currentAddress")} autoCapitalize="words" placeholder="Street, town" /></div>
+            <div><label className="ohk-label" htmlFor="ohk-addr">Current street address</label><input id="ohk-addr" className="ohk-input" value={f.currentStreet} onChange={set("currentStreet")} autoCapitalize="words" autoComplete="off" /></div>
+            <div><label className="ohk-label" htmlFor="ohk-curtown">Current town</label><input id="ohk-curtown" className="ohk-input" value={f.currentTown} onChange={set("currentTown")} autoCapitalize="words" autoComplete="off" /></div>
             <div><label className="ohk-label" htmlFor="ohk-phone">Phone number <em>*</em></label><input id="ohk-phone" className={cls("phone")} type="tel" inputMode="tel" value={f.phone} onChange={set("phone")} /></div>
             <div><label className="ohk-label" htmlFor="ohk-email">Email</label><input id="ohk-email" className={cls("email")} type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" value={f.email} onChange={set("email")} /></div>
             <fieldset className="ohk-full ohk-fs">
@@ -310,6 +323,21 @@ function SignIn({ cfg, onSubmit }) {
                 <div><label className="ohk-label" htmlFor="ohk-acontact">Agent&rsquo;s phone or brokerage <em>*</em></label><input id="ohk-acontact" className={cls("agentContact")} value={f.agentContact} onChange={set("agentContact")} /></div>
               </>
             )}
+            <fieldset className="ohk-full ohk-fs">
+              <legend className="ohk-label">Which of these fits you? <span className="ohk-opt">(optional, check any)</span></legend>
+              <div className="ohk-types">
+                {BUYER_TYPES.map(([k, label]) => {
+                  const on = f.buyerTypes.includes(k);
+                  return (
+                    <label key={k} className={"ohk-check ohk-type" + (on ? " on" : "")}>
+                      <input type="checkbox" checked={on} onChange={() => setF((p) => ({ ...p, buyerTypes: on ? p.buyerTypes.filter((x) => x !== k) : [...p.buyerTypes, k] }))} />
+                      <span className="ohk-box" aria-hidden="true" />
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
           </div>
           {err && <p className="ohk-err" role="alert">{err}</p>}
           <button className="ohk-submit" type="submit">Sign in</button>
@@ -349,12 +377,12 @@ function Pin({ pinHash, onOk, onCancel }) {
   );
 }
 
-function Team({ cfg, options, leads, onClose, onChange, onRetry, onClear, onReset }) {
+function Team({ cfg, options, leads, onClose, onChange, onRetry, onClear, onReset, onMarkSent }) {
   const [value, setValue] = useState(cfg.id);
   const [other, setOther] = useState(cfg.id === OTHER ? { street: cfg.address, town: cfg.town } : { street: "", town: "" });
   const unsent = leads.filter((l) => !l.emailed).length;
   function download() {
-    const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "emailed" ? (l.emailed ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
+    const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "currentStreet" ? curStreet(l) : k === "currentTown" ? curTown(l) : k === "buyerTypes" ? buyerText(l) : k === "fuTemplate" ? (l.email ? followupEmail(l).templateName : "") : k === "fuLink" ? (l.email ? feedbackLink(l) : "") : k === "fuSent" ? (l.email ? (l.fuSentAt ? "Yes" : "No") : "") : k === "emailed" ? (l.emailed ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
     const blob = new Blob([rows.map((r) => r.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -382,25 +410,84 @@ function Team({ cfg, options, leads, onClose, onChange, onRetry, onClear, onRese
           </div>
           <div className="ohk-tablewrap">
             <table className="ohk-table">
-              <thead><tr><th>Time</th><th>Open house</th><th>Name</th><th>Phone</th><th>Email</th><th>Current address</th><th>Own/Rent</th><th>Agent</th><th>Sent</th></tr></thead>
+              <thead><tr><th>Time</th><th>Open house</th><th>Name</th><th>Phone</th><th>Email</th><th>Current street</th><th>Current town</th><th>Own/Rent</th><th>Agent</th><th>Buyer type</th><th>Sent</th></tr></thead>
               <tbody>
                 {[...leads].reverse().map((l) => (
                   <tr key={l.id}>
-                    <td>{niceTime(l.at)}</td><td className="ohk-twocell"><b>{l.ohAddress}</b>{l.ohTown && <span>{l.ohTown}</span>}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.email}</td><td>{l.currentAddress}</td><td>{l.ownRent}</td>
-                    <td>{l.agent === "Yes" ? (l.agentName + (l.agentContact ? " · " + l.agentContact : "")) : "No"}</td>
+                    <td>{niceTime(l.at)}</td><td className="ohk-twocell"><b>{l.ohAddress}</b>{l.ohTown && <span>{l.ohTown}</span>}</td><td>{l.name}</td><td>{l.phone}</td><td>{l.email}</td><td>{curStreet(l)}</td><td>{curTown(l)}</td><td>{l.ownRent}</td>
+                    <td className="ohk-agentcell">{l.agent === "Yes" ? (l.agentName + (l.agentContact ? " · " + l.agentContact : "")) : "No"}</td>
+                    <td>{buyerText(l)}</td>
                     <td>{l.emailed ? "Emailed" : "Not yet"}</td>
                   </tr>
                 ))}
-                {!leads.length && <tr><td colSpan={9} className="ohk-empty">No sign-ins yet.</td></tr>}
+                {!leads.length && <tr><td colSpan={12} className="ohk-empty">No sign-ins yet.</td></tr>}
               </tbody>
             </table>
           </div>
+          <FollowUps leads={leads} onMarkSent={onMarkSent} />
           <div className="ohk-danger">
             <button type="button" className="ohk-ghost" onClick={() => { if (confirm(unsent ? unsent + " sign-in(s) haven't been emailed yet. Clear anyway?" : "Clear the sign-in list from this iPad? (Emailed copies stay in your inbox.)")) onClear(); }}>Clear list from this iPad</button>
             <button type="button" className="ohk-ghost" onClick={() => { if (confirm("Reset this iPad? This removes the address, the PIN and the sign-in list.")) onReset(); }}>Reset iPad</button>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Follow-up emails after the open house. Nothing is sent from here: each button opens a prefilled
+// email in the team's own mail app (mailto:), or copies the text so they can paste it.
+function FollowUps({ leads, onMarkSent }) {
+  const [open, setOpen] = useState(null);
+  const [copied, setCopied] = useState("");
+  const withEmail = [...leads].reverse().filter((l) => l.email);
+  const noEmail = leads.filter((l) => !l.email).length;
+  async function copy(l) {
+    const { subject, body } = followupEmail(l);
+    const txt = "To: " + l.email + "\nSubject: " + subject + "\n\n" + body;
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch {}
+    if (!ok) { // older iPad Safari / non-HTTPS fallback
+      try { const ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch {}
+    }
+    setCopied(ok ? l.id : "fail-" + l.id);
+    if (ok) onMarkSent(l.id);
+    setTimeout(() => setCopied(""), 2500);
+  }
+  return (
+    <div className="ohk-follow">
+      <div className="ohk-leadhead">
+        <h3 className="ohk-h3">Follow-up emails ({withEmail.length})</h3>
+      </div>
+      <p className="ohk-note">Nothing is sent automatically, and tapping a button doesn't send anything either. Tap <b>Open email</b> to open a ready-to-send email in your mail app, look it over, and hit send. The email version follows what they checked (one box = that version, none or more than one = General).{noEmail ? " " + noEmail + " sign-in" + (noEmail > 1 ? "s" : "") + " left no email." : ""}</p>
+      {!withEmail.length && <p className="ohk-empty ohk-fu-empty">No sign-ins with an email yet.</p>}
+      {withEmail.map((l) => {
+        const fu = followupEmail(l);
+        return (
+          <div className="ohk-fu" key={l.id}>
+            <div className="ohk-fu-main">
+              <div className="ohk-fu-who"><b>{l.name}</b><span>{l.email}</span><span className="ohk-fu-oh">{[l.ohAddress, l.ohTown].filter(Boolean).join(", ")}</span></div>
+              <div className="ohk-fu-meta">
+                <span className="ohk-tag">{fu.templateName}</span>
+                {buyerText(l) && <span className="ohk-fu-types">Checked: {buyerText(l)}</span>}
+                {l.fuSentAt && <span className="ohk-tag ok">Marked sent</span>}
+              </div>
+            </div>
+            <div className="ohk-fu-actions">
+              <a className="ohk-submit ohk-fu-btn" href={mailtoHref(l)} onClick={() => onMarkSent(l.id)}>Open email</a>
+              <button type="button" className="ohk-ghost" onClick={() => copy(l)}>{copied === l.id ? "Copied" : copied === "fail-" + l.id ? "Copy failed" : "Copy email"}</button>
+              <button type="button" className="ohk-ghost" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? null : l.id)}>{open === l.id ? "Hide" : "Preview"}</button>
+            </div>
+            {open === l.id && (
+              <div className="ohk-fu-preview">
+                <div><b>To:</b> {l.email}</div>
+                <div><b>Subject:</b> {fu.subject}</div>
+                <pre>{fu.body}</pre>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { makeLimiter, easternIso } from "../../../lib/second-look";
+import { BUYER_TYPES } from "../../../lib/openhouseFollowup";
 
 // Server copy of an /openhouse sign-in. Forwards the row to a Google Sheet web app when
 // OPEN_HOUSE_SHEET_WEBHOOK_URL is set (optional OPEN_HOUSE_SHEET_SECRET is sent as "key").
@@ -27,13 +28,15 @@ export async function POST(req) {
     open_house_town: cell(s(b.ohTown, 100)),
     mls: s(b.mls, 20),
     name: cell(s(b.name, 100)),
-    current_address: cell(s(b.currentAddress, 200)),
+    current_street: cell(s(b.currentStreet != null ? b.currentStreet : b.currentAddress, 200)),
+    current_town: cell(s(b.currentTown, 100)),
     phone: cell(phone),
     email: cell(s(b.email, 160)),
     own_or_rent: ["Own", "Rent"].includes(b.ownRent) ? b.ownRent : "",
     working_with_agent: b.agent === "Yes" ? "Yes" : "No",
     agent_name: b.agent === "Yes" ? cell(s(b.agentName, 100)) : "",
     agent_phone_or_brokerage: b.agent === "Yes" ? cell(s(b.agentContact, 160)) : "",
+    buyer_types: cell(BUYER_TYPES.filter(([k]) => Array.isArray(b.buyerTypes) && b.buyerTypes.includes(k)).map(([, l]) => l).join(", ")),
     test: b.test ? "TEST" : "",
     key: process.env.OPEN_HOUSE_SHEET_SECRET || undefined,
   };
