@@ -197,6 +197,26 @@
       "photos": [
         "/listings/office/1080745/00"
       ]
+    },
+    {
+      "mls": "1076760",
+      "status": "Active",
+      "address": "3040 Lawrence Place",
+      "town": "Wantagh",
+      "county": "Nassau",
+      "listPrice": 999999,
+      "beds": 4,
+      "baths": 3.0,
+      "side": "office",
+      "listAgent": "Laura Dupkin Memisha SRES RENE",
+      "listAgents": [
+        "Laura Dupkin Memisha SRES RENE"
+      ],
+      "propertyType": "Residential",
+      "description": null,
+      "photos": [
+        "/listings/office/1076760/00"
+      ]
     }
   ]
 }
