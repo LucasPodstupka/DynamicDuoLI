@@ -53,13 +53,61 @@ const cohostEmails = (ids, hostId) => cleanCohosts(ids, hostId).map((id) => memb
 const senderFor = (l, team) => (team && team.member ? memberById(team.member.id) : null) || memberById(l.host) || null;
 const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
+// Give up on a request that hangs (weak Wi-Fi at the house) so nothing waits on it forever.
+async function fetchT(url, opts = {}, ms = 15000) {
+  const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const t = ac ? setTimeout(() => ac.abort(), ms) : null;
+  try { return await fetch(url, ac ? { ...opts, signal: ac.signal } : opts); }
+  finally { if (t) clearTimeout(t); }
+}
+
 async function sendSheet(lead) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "no";
   try {
-    const res = await fetch("/api/openhouse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
+    const res = await fetchT("/api/openhouse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
     const out = await res.json().catch(() => ({}));
     return out.ok ? (out.stored ? "yes" : "off") : "no";
   } catch { return "no"; }
 }
+
+// ---- offline Home Screen app -------------------------------------------------------------------
+// Registers /openhouse-sw.js (scope /openhouse) and, once it controls the page, hands it every file
+// this page loaded so the very first online visit is enough to work offline afterwards.
+const SW_URL = "/openhouse-sw.js";
+function collectAssetUrls() {
+  const urls = new Set(["/openhouse", "/openhouse-manifest.json", "/logo.png", "/apple-touch-icon.png", "/icon-512.png"]);
+  document.querySelectorAll("script[src]").forEach((e) => urls.add(e.src));
+  document.querySelectorAll('link[rel="stylesheet"][href], link[rel="preload"][href], link[rel="manifest"][href], link[rel="apple-touch-icon"][href], link[rel="icon"][href]').forEach((e) => urls.add(e.href));
+  document.querySelectorAll("img[src]").forEach((e) => { if (e.src && !e.src.startsWith("data:")) urls.add(e.src); });
+  try { performance.getEntriesByType("resource").forEach((e) => { if (/\/_next\/static\/|\/listings\/|\/logo\.png/.test(e.name)) urls.add(e.name); }); } catch {}
+  return [...urls].filter((u) => { try { const x = new URL(u, location.href); return x.origin === location.origin && !x.pathname.startsWith("/api/"); } catch { return false; } });
+}
+function warmOfflineCache() {
+  const sw = navigator.serviceWorker.controller;
+  if (!sw) return;
+  const send = () => { try { sw.postMessage({ type: "CACHE_URLS", urls: collectAssetUrls() }); } catch {} };
+  send();
+  setTimeout(send, 2500); // fonts and lazy images can finish after hydration
+}
+function OfflineNote({ where, online, offlineReady }) {
+  if (where === "setup") {
+    return (
+      <div className="ohk-offline" role="status">
+        <p className="ohk-offline-tip">For no-Wi-Fi open houses on iPad: open in Safari on Wi-Fi, tap Share &rarr; Add to Home Screen.</p>
+        {offlineReady && online && <span className="ohk-offline-badge ok">&#10003; Offline ready</span>}
+        {!online && <span className="ohk-offline-badge off">Offline. Setup and sign-ins still work on this iPad.</span>}
+      </div>
+    );
+  }
+  return (
+    <p className={"ohk-offline-team " + (!online ? "off" : offlineReady ? "ok" : "")} role="status">
+      {!online ? "Offline. Sign-ins save on this iPad and sync when Wi-Fi returns."
+        : offlineReady ? "\u2713 Offline ready. This iPad can run the sign-in with no Wi-Fi."
+        : "Online. Saving for offline use\u2026"}
+    </p>
+  );
+}
+// ------------------------------------------------------------------------------------------------
 
 export default function OpenHouseKiosk({ options }) {
   const [ready, setReady] = useState(false);
@@ -70,6 +118,8 @@ export default function OpenHouseKiosk({ options }) {
   const [team, setTeam] = useState(null); // { token, member: { id, first, name, email }, exp }
   const [signinCfg, setSigninCfg] = useState("checking"); // checking | ready | not_setup | offline
   const [summaries, setSummaries] = useState({}); // sessionId -> { status: sending|sent|failed, ... }
+  const [online, setOnline] = useState(true);
+  const [offlineReady, setOfflineReady] = useState(false);
   const leadsRef = useRef([]);
   const cfgRef = useRef(null);
   const summariesRef = useRef({});
@@ -98,7 +148,7 @@ export default function OpenHouseKiosk({ options }) {
   useEffect(() => {
     if (!ready) return;
     const t = load(TSESS, null);
-    fetch("/api/openhouse/team", { headers: t && t.token ? { Authorization: "Bearer " + t.token } : {}, cache: "no-store" })
+    const check = () => fetchT("/api/openhouse/team", { headers: t && t.token ? { Authorization: "Bearer " + t.token } : {}, cache: "no-store" }, 8000)
       .then((r) => r.json())
       .then((o) => {
         if (!o.configured) return setSigninCfg("not_setup");
@@ -106,6 +156,11 @@ export default function OpenHouseKiosk({ options }) {
         setSigninCfg("ready");
       })
       .catch(() => setSigninCfg("offline"));
+    check();
+    // Started offline: check again once Wi-Fi is back so team sign-in shows up.
+    const on = () => setSigninCfg((s) => { if (s === "offline") check(); return s; });
+    addEventListener("online", on);
+    return () => removeEventListener("online", on);
   }, [ready]);
   const signOutTeam = () => { localStorage.removeItem(TSESS); setTeam(null); };
 
@@ -126,10 +181,40 @@ export default function OpenHouseKiosk({ options }) {
     if (!ready) return;
     retryUnsent();
     const on = () => retryUnsent();
+    const vis = () => { if (document.visibilityState === "visible") retryUnsent(); };
     addEventListener("online", on);
+    document.addEventListener("visibilitychange", vis);
     const t = setInterval(on, 120000);
-    return () => { removeEventListener("online", on); clearInterval(t); };
+    return () => { removeEventListener("online", on); document.removeEventListener("visibilitychange", vis); clearInterval(t); };
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Connection status + offline app setup.
+  useEffect(() => {
+    const upd = () => setOnline(navigator.onLine !== false);
+    upd();
+    addEventListener("online", upd); addEventListener("offline", upd);
+    const onMsg = (e) => { if (e.data && e.data.type === "CACHED") setOfflineReady(!!e.data.ready); };
+    let onCtl = null;
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.addEventListener("message", onMsg);
+      navigator.serviceWorker.register(SW_URL, { scope: "/openhouse" }).then((reg) => {
+        const warm = () => { if (navigator.serviceWorker.controller) warmOfflineCache(); };
+        onCtl = warm;
+        navigator.serviceWorker.addEventListener("controllerchange", onCtl);
+        warm();
+        if (reg.installing) reg.installing.addEventListener("statechange", warm);
+      }).catch(() => {});
+    }
+    return () => {
+      removeEventListener("online", upd); removeEventListener("offline", upd);
+      if ("serviceWorker" in navigator) { navigator.serviceWorker.removeEventListener("message", onMsg); if (onCtl) navigator.serviceWorker.removeEventListener("controllerchange", onCtl); }
+    };
+  }, []);
+  // Back online: refresh the saved copy of the page so new listings are there next time it's offline.
+  useEffect(() => {
+    if (!online || !("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
+    warmOfflineCache();
+  }, [online]);
 
   async function submitLead(fields) {
     const lead = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), at: easternIso(), sessionId: cfg.sessionId || "", ohAddress: cfg.address, ohTown: cfg.town, mls: cfg.id === OTHER ? "" : cfg.id, host: cfg.host || "", cohostIds: Array.isArray(cfg.cohostIds) ? cfg.cohostIds : [], ...fields, sheet: "no" };
@@ -163,7 +248,7 @@ export default function OpenHouseKiosk({ options }) {
     // Nobody signed in, or Gmail not set up: the server falls back to the team inbox.
     let useToken = !!(t && t.token && c.host);
     try {
-      const res = await fetch("/api/openhouse/summary", {
+      const res = await fetchT("/api/openhouse/summary", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(useToken ? { Authorization: "Bearer " + t.token } : {}) },
         body: JSON.stringify({
@@ -177,7 +262,7 @@ export default function OpenHouseKiosk({ options }) {
       if (res.status === 401 && useToken) {
         // Team sign-in expired: still get the summary to the team inbox (Web3Forms fallback).
         useToken = false;
-        const res2 = await fetch("/api/openhouse/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        const res2 = await fetchT("/api/openhouse/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
           sessionId: sid, ohAddress: c.address, ohTown: c.town || "", mls: c.id === OTHER ? "" : c.id,
           ohDate: c.ohDate || "", startTime: c.startTime || "", endTime: c.endTime || "",
           cohostIds: Array.isArray(c.cohostIds) ? c.cohostIds : [], endedEarly, endedAt,
@@ -211,9 +296,14 @@ export default function OpenHouseKiosk({ options }) {
     checkSummary();
     const t = setInterval(checkSummary, 20000);
     const on = () => { if (document.visibilityState === "visible") checkSummary(); };
-    addEventListener("online", on);
+    const back = () => {
+      const c = cfgRef.current;
+      if (c && c.sessionId && (load(SUMS, {})[c.sessionId] || {}).status === "failed") setSummary(c.sessionId, { lastTry: 0 });
+      checkSummary();
+    };
+    addEventListener("online", back);
     document.addEventListener("visibilitychange", on);
-    return () => { clearInterval(t); removeEventListener("online", on); document.removeEventListener("visibilitychange", on); };
+    return () => { clearInterval(t); removeEventListener("online", on); removeEventListener("online", back); document.removeEventListener("visibilitychange", on); };
   }, [ready, cfg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const endNow = () => {
@@ -240,7 +330,7 @@ export default function OpenHouseKiosk({ options }) {
     // or the iPad is offline), then pick the address and co-hosts.
     if (!team && signinCfg === "checking") return <main className="ohk"><div className="ohk-loading">Loading…</div></main>;
     if (!team && signinCfg === "ready") return <TeamSignIn onDone={onSignedIn} />;
-    return <Setup options={options} preselect={preselect} team={team} onDone={(c) => { save(KEY, c); setCfg(c); }} />;
+    return <Setup options={options} preselect={preselect} team={team} online={online} offlineReady={offlineReady} onDone={(c) => { save(KEY, c); setCfg(c); }} />;
   }
 
   return (
@@ -267,7 +357,7 @@ export default function OpenHouseKiosk({ options }) {
           onMarkSent={(id) => setAllLeads(leadsRef.current.map((x) => (x.id === id ? { ...x, fuSentAt: easternIso() } : x)))}
           onServiceSent={(ids) => setAllLeads(leadsRef.current.map((x) => (ids.includes(x.id) ? { ...x, fuServiceSentAt: easternIso() } : x)))}
           onClear={() => { setAllLeads([]); }}
-          onReset={() => { localStorage.removeItem(KEY); localStorage.removeItem(TSESS); localStorage.removeItem(SUMS); summariesRef.current = {}; setSummaries({}); setTeam(null); setAllLeads([]); setCfg(null); setView("form"); }} />
+          online={online} offlineReady={offlineReady} onReset={() => { localStorage.removeItem(KEY); localStorage.removeItem(TSESS); localStorage.removeItem(SUMS); summariesRef.current = {}; setSummaries({}); setTeam(null); setAllLeads([]); setCfg(null); setView("form"); }} />
       )}
     </main>
   );
@@ -399,7 +489,7 @@ function TimeFields({ start, end, onStart, onEnd, id = "ohk" }) {
 }
 const timeError = (start, end) => (!start || !end ? "Set the open house start and end time." : end <= start ? "The end time has to be after the start time." : "");
 
-function Setup({ options, preselect, team, onDone }) {
+function Setup({ options, preselect, team, online = true, offlineReady = false, onDone }) {
   const [value, setValue] = useState(preselect || "");
   const [other, setOther] = useState({ street: "", town: "" });
   const [pin, setPin] = useState("");
@@ -440,6 +530,7 @@ function Setup({ options, preselect, team, onDone }) {
           {err && <p className="ohk-err" role="alert">{err}</p>}
           <button className="ohk-submit" type="submit">Start sign-in</button>
           <p className="ohk-fine">The address and PIN are saved on this iPad only.</p>
+          <OfflineNote where="setup" online={online} offlineReady={offlineReady} />
         </div>
       </form>
     </main>
@@ -570,7 +661,7 @@ function Pin({ pinHash, onOk, onCancel }) {
   );
 }
 
-function Team({ cfg, options, leads, team, signinCfg, summary, onEndNow, onRetrySummary, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
+function Team({ cfg, options, leads, team, online = true, offlineReady = false, signinCfg, summary, onEndNow, onRetrySummary, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
   const [value, setValue] = useState(cfg.id);
   const [other, setOther] = useState(cfg.id === OTHER ? { street: cfg.address, town: cfg.town } : { street: "", town: "" });
   const me = team && team.member ? team.member : null;
@@ -598,6 +689,7 @@ function Team({ cfg, options, leads, team, signinCfg, summary, onEndNow, onRetry
       : "Summary goes out after " + fmtTime(cfg.endTime) + " with everyone who signed in (" + sessLeads.length + " so far). The sign-in page needs to be open on this iPad at some point after the end time.";
   } else if (summary.status === "sending") sumText = "Sending the summary…";
   else if (summary.status === "sent") sumText = "Summary sent to " + (summary.to || "the team") + (ccList ? " (cc " + ccList + ")" : "") + " at " + niceTime(summary.at).replace(/^.*?, /, "") + " · " + (summary.count || 0) + " sign-in" + (summary.count === 1 ? "" : "s");
+  else if (!online) sumText = "Summary will send automatically when Wi-Fi is back (" + sessLeads.length + " sign-in" + (sessLeads.length === 1 ? "" : "s") + " so far).";
   else sumText = "Summary failed, retry" + (summary.error ? " (" + summary.error + ")" : "") + ". It also retries by itself while this page is open.";
   function download() {
     const rows = [COLS.map((c) => c[1]), ...leads.map((l) => COLS.map(([k]) => (k === "currentStreet" ? curStreet(l) : k === "currentTown" ? curTown(l) : k === "buyerTypes" ? buyerText(l) : k === "fuTemplate" ? (l.email ? followupEmail(l).templateName : "") : k === "fuLink" ? (l.email ? feedbackLink(l) : "") : k === "fuSent" ? (l.email ? (l.fuServiceSentAt || l.fuSentAt ? "Yes" : "No") : "") : k === "fuSentVia" ? (l.email ? (l.fuServiceSentAt ? "Send all" : l.fuSentAt ? "By hand" : "") : "") : k === "host" ? hostName(l.host) : k === "cohosts" ? cohostNames(l.cohostIds) : k === "summary" ? (sumSent && (!l.sessionId || l.sessionId === cfg.sessionId) ? "Yes" : "Not yet") : k === "sheet" ? (l.sheet === "yes" ? "Yes" : l.sheet === "off" ? "Sheet not set up" : "Not yet") : k === "at" ? niceTime(l.at) : l[k])))];
@@ -616,6 +708,7 @@ function Team({ cfg, options, leads, team, signinCfg, summary, onEndNow, onRetry
           <button type="button" className="ohk-ghost" onClick={onClose}>Done</button>
         </div>
         <div className="ohk-body">
+          <OfflineNote where="team" online={online} offlineReady={offlineReady} />
           <AddressPicker id="ohk-listing2" options={options} value={value} other={other} onValue={setValue} onOther={setOther} />
           {me ? (
             <>
@@ -632,7 +725,7 @@ function Team({ cfg, options, leads, team, signinCfg, summary, onEndNow, onRetry
             <div className="ohk-leadhead ohk-summary-head">
               <h3 className="ohk-h3">{hasTimes ? "Open house " + fmtWindow(cfg.startTime, cfg.endTime) : "Open house times not set"}</h3>
             </div>
-            <p className={"ohk-sumstatus" + (summary && summary.status === "sent" ? " ok" : summary && summary.status === "failed" ? " bad" : "")} role="status">{sumText}</p>
+            <p className={"ohk-sumstatus" + (summary && summary.status === "sent" ? " ok" : summary && summary.status === "failed" && online ? " bad" : "")} role="status">{sumText}</p>
             {(!hasTimes || !sumSent) && (
               <>
                 <TimeFields id="ohk-t" start={tStart} end={tEnd} onStart={setTStart} onEnd={setTEnd} />

@@ -172,3 +172,13 @@
 .ohk-summary-actions:empty{display:none}
 .ohk-summary-actions .ohk-submit{margin-top:0}
 input[type=time].ohk-input{min-height:62px}
+
+/* round 7: offline Home Screen app status */
+.ohk-offline{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);text-align:center}
+.ohk-offline-tip{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.ohk-offline-badge{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.ohk-offline-badge.ok{background:#e6f2ea;color:#1f6b3a}
+.ohk-offline-badge.off{background:#fbf1dc;color:#7a5310}
+.ohk-offline-team{margin:0 0 16px;padding:8px 14px;border-radius:8px;font-size:14px;line-height:1.4;background:#f4f1ea;color:var(--ink-2)}
+.ohk-offline-team.ok{background:#e6f2ea;color:#1f6b3a;font-weight:600}
+.ohk-offline-team.off{background:#fbf1dc;color:#7a5310;font-weight:600}
