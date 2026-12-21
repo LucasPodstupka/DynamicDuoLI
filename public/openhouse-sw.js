@@ -1,7 +1,7 @@
 // Service worker for the iPad open house sign-in (/openhouse only).
 // Lets the page open and run with no Wi-Fi. Registered from OpenHouseKiosk.js with scope "/openhouse",
 // so it never controls the rest of the site. API calls (/api/*) are never cached.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "ddli-openhouse-" + VERSION;
 const PAGE = "/openhouse";
 
