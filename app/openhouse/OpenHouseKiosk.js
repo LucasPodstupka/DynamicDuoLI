@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BUYER_TYPES, buyerTypeLabels, followupEmail, feedbackLink, mailtoHref } from "../../lib/openhouseFollowup";
 import { TEAM_PUBLIC, memberById, cleanCohosts } from "../../lib/openhouseTeam";
 import { easternDate, easternMs, fmtWindow, fmtTime } from "../../lib/openhouseSummary";
+import { playSignInChime, primeSignInChime } from "../../lib/openhouseChime";
 
 // iPad open house sign-in. The team picks the open house address once (saved on this iPad,
 // locked behind a team PIN the team sets on the device), then visitors sign in one after another.
@@ -109,44 +110,6 @@ function OfflineNote({ where, online, offlineReady }) {
 }
 // ------------------------------------------------------------------------------------------------
 
-// ---- soft sign-in chime (Web Audio, works offline) -------------------------------------------
-// A gentle two-tone chime (G5 -> C6, soft sine with a little triangle) so an agent in another room
-// hears that someone signed in. playSignInChime() must be called straight from a tap/submit
-// (a user gesture) so iPad Safari allows the sound. It never throws: no audio = silent sign-in.
-let audioCtx = null;
-function getAudioCtx() {
-  try {
-    const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
-    if (!AC) return null;
-    if (!audioCtx || audioCtx.state === "closed") audioCtx = new AC();
-    if (audioCtx.state === "suspended" && audioCtx.resume) { const r = audioCtx.resume(); if (r && r.catch) r.catch(() => {}); }
-    return audioCtx;
-  } catch { return null; }
-}
-function playSignInChime() {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return false;
-    const t0 = ctx.currentTime + 0.01;
-    [[784, 0], [1046.5, 0.14]].forEach(([freq, off]) => {
-      const start = t0 + off, end = start + 0.24;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.exponentialRampToValueAtTime(0.22, start + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, end);
-      g.connect(ctx.destination);
-      [["sine", 1], ["triangle", 0.25]].forEach(([type, lvl]) => {
-        const o = ctx.createOscillator();
-        o.type = type; o.frequency.setValueAtTime(freq, start);
-        const gg = ctx.createGain(); gg.gain.setValueAtTime(lvl, start);
-        o.connect(gg); gg.connect(g);
-        o.start(start); o.stop(end + 0.02);
-      });
-    });
-    try { window.__ohkChimes = (window.__ohkChimes || 0) + 1; } catch {}
-    return true;
-  } catch { return false; }
-}
 // Sign-ins for the current open house session (older leads without a sessionId count too).
 const inSession = (l, cfg) => !l.sessionId || l.sessionId === cfg.sessionId;
 // ------------------------------------------------------------------------------------------------
@@ -233,6 +196,7 @@ export default function OpenHouseKiosk({ options }) {
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Connection status + offline app setup.
+  useEffect(() => { primeSignInChime(); }, []);
   useEffect(() => {
     const upd = () => setOnline(navigator.onLine !== false);
     upd();
@@ -765,6 +729,7 @@ function Team({ cfg, options, leads, team, online = true, offlineReady = false, 
   const [tStart, setTStart] = useState(cfg.startTime || "");
   const [tEnd, setTEnd] = useState(cfg.endTime || "");
   const [tErr, setTErr] = useState("");
+  const [chimeMsg, setChimeMsg] = useState("");
   const sheetUnsent = leads.filter((l) => l.sheet === "no").length;
   const sessLeads = leads.filter((l) => !l.sessionId || l.sessionId === cfg.sessionId);
   const sumSent = !!(summary && summary.status === "sent");
@@ -841,7 +806,8 @@ function Team({ cfg, options, leads, team, online = true, offlineReady = false, 
               <span className="ohk-box" aria-hidden="true" />
               <span>Sign-in chime<small>Plays a soft chime on this iPad each time a visitor signs in.</small></span>
             </label>
-            <button type="button" className="ohk-ghost ohk-chime-test" onClick={() => playSignInChime()}>Test chime</button>
+            <button type="button" className="ohk-ghost ohk-chime-test" onClick={() => { setChimeMsg(""); playSignInChime().then((st) => setChimeMsg(st === "blocked" ? "blocked" : "played")); }}>Test chime</button>
+            {chimeMsg && <p className={"ohk-chime-msg " + (chimeMsg === "blocked" ? "bad" : "ok")} role="status">{chimeMsg === "blocked" ? "The iPad blocked the sound. Check the volume, then tap Test chime again." : "Chime played. If you didn't hear it, turn up the iPad volume."}</p>}
           </div>
 
           <div className="ohk-leadhead">
