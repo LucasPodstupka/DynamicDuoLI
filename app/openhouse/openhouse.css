@@ -211,3 +211,8 @@ input[type=time].ohk-input{min-height:62px}
 .ohk-chime-toggle small{font-size:14px;font-weight:400;color:var(--muted);margin-top:2px}
 .ohk-chime-test{flex:0 0 auto}
 @media(max-width:640px){.ohk-count{padding:4px 10px 5px}.ohk-count b{font-size:20px}.ohk-count small{display:none}.ohk-continue{min-width:0;width:100%}}
+
+/* chime test feedback */
+.ohk-chime-msg{flex-basis:100%;margin:0;font-size:14px;font-weight:600;line-height:1.4}
+.ohk-chime-msg.ok{color:#1f6b3a}
+.ohk-chime-msg.bad{color:#8c1d18}
