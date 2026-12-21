@@ -109,6 +109,48 @@ function OfflineNote({ where, online, offlineReady }) {
 }
 // ------------------------------------------------------------------------------------------------
 
+// ---- soft sign-in chime (Web Audio, works offline) -------------------------------------------
+// A gentle two-tone chime (G5 -> C6, soft sine with a little triangle) so an agent in another room
+// hears that someone signed in. playSignInChime() must be called straight from a tap/submit
+// (a user gesture) so iPad Safari allows the sound. It never throws: no audio = silent sign-in.
+let audioCtx = null;
+function getAudioCtx() {
+  try {
+    const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
+    if (!AC) return null;
+    if (!audioCtx || audioCtx.state === "closed") audioCtx = new AC();
+    if (audioCtx.state === "suspended" && audioCtx.resume) { const r = audioCtx.resume(); if (r && r.catch) r.catch(() => {}); }
+    return audioCtx;
+  } catch { return null; }
+}
+function playSignInChime() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return false;
+    const t0 = ctx.currentTime + 0.01;
+    [[784, 0], [1046.5, 0.14]].forEach(([freq, off]) => {
+      const start = t0 + off, end = start + 0.24;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(0.22, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      g.connect(ctx.destination);
+      [["sine", 1], ["triangle", 0.25]].forEach(([type, lvl]) => {
+        const o = ctx.createOscillator();
+        o.type = type; o.frequency.setValueAtTime(freq, start);
+        const gg = ctx.createGain(); gg.gain.setValueAtTime(lvl, start);
+        o.connect(gg); gg.connect(g);
+        o.start(start); o.stop(end + 0.02);
+      });
+    });
+    try { window.__ohkChimes = (window.__ohkChimes || 0) + 1; } catch {}
+    return true;
+  } catch { return false; }
+}
+// Sign-ins for the current open house session (older leads without a sessionId count too).
+const inSession = (l, cfg) => !l.sessionId || l.sessionId === cfg.sessionId;
+// ------------------------------------------------------------------------------------------------
+
 export default function OpenHouseKiosk({ options }) {
   const [ready, setReady] = useState(false);
   const [cfg, setCfg] = useState(null); // { id, label, photo, pinHash }
@@ -343,11 +385,15 @@ export default function OpenHouseKiosk({ options }) {
           <img src="/logo.png" alt="" className="ohk-logo" />
           <span className="ohk-brand">Dynamic Duo LI<small>The Realty Advisors</small></span>
         </button>
+        {(view === "form" || view === "thanks" || view === "pin") && (() => {
+          const n = leads.filter((l) => inSession(l, cfg)).length;
+          return <span className="ohk-count" role="status" aria-live="polite" aria-label={n + " sign-in" + (n === 1 ? "" : "s") + " at this open house"} title={n + " signed in at this open house"}><b>{n}</b><small>signed in</small></span>;
+        })()}
         <button type="button" className="ohk-teambtn" onClick={() => { setPinNext("team"); setPinBack(view === "thanks" ? "thanks" : "form"); setView("pin"); }} aria-label="Team settings">Team</button>
       </header>
       )}
       {view === "pick" ? null : view === "thanks" ? <Thanks onDone={() => setView("form")} /> : (
-        <SignIn cfg={cfg} onSubmit={submitLead} />
+        <SignIn cfg={cfg} onSubmit={submitLead} chime={cfg.chime !== false} />
       )}
       {view === "pin" && <Pin pinHash={cfg.pinHash} onCancel={() => setView(pinBack)} onOk={() => setView(pinNext)} />}
       {view === "pick" && (
@@ -363,7 +409,7 @@ export default function OpenHouseKiosk({ options }) {
           }} />
       )}
       {view === "team" && (
-        <Team cfg={cfg} options={options} leads={leads} team={team} signinCfg={signinCfg} summary={summaries[cfg.sessionId] || null} onEndNow={endNow} onRetrySummary={retrySummary} onSignedIn={onSignedIn} onSignOut={signOutTeam} onClose={() => setView("form")}
+        <Team cfg={cfg} options={options} leads={leads} team={team} signinCfg={signinCfg} summary={summaries[cfg.sessionId] || null} onChime={(on) => { const n = { ...cfgRef.current, chime: on }; save(KEY, n); setCfg(n); }} onEndNow={endNow} onRetrySummary={retrySummary} onSignedIn={onSignedIn} onSignOut={signOutTeam} onClose={() => setView("form")}
           onChange={(c) => {
             let n = { ...cfg, ...c };
             // A different address after this open house's summary already went out = a new open house.
@@ -584,7 +630,7 @@ function Setup({ options, preselect, team, online = true, offlineReady = false, 
 
 const EMPTY = { name: "", currentStreet: "", currentTown: "", phone: "", email: "", ownRent: "", agent: false, agentName: "", agentContact: "", buyerTypes: [], website: "" };
 
-function SignIn({ cfg, onSubmit }) {
+function SignIn({ cfg, onSubmit, chime = true }) {
   const [f, setF] = useState(EMPTY);
   const [bad, setBad] = useState({});
   const [err, setErr] = useState("");
@@ -604,6 +650,7 @@ function SignIn({ cfg, onSubmit }) {
       return;
     }
     setErr("");
+    if (chime) playSignInChime(); // straight from the submit tap so iPad Safari plays it
     onSubmit({
       name: f.name.trim(), currentStreet: f.currentStreet.trim(), currentTown: f.currentTown.trim(), phone: f.phone.trim(), email: f.email.trim(),
       ownRent: f.ownRent, agent: f.agent ? "Yes" : "No",
@@ -678,12 +725,14 @@ function SignIn({ cfg, onSubmit }) {
 }
 
 function Thanks({ onDone }) {
-  useEffect(() => { const t = setTimeout(onDone, 4000); return () => clearTimeout(t); }, [onDone]);
+  // Stays up until the visitor taps Continue, so the agent can see from across the room that they signed in.
   return (
-    <section className="ohk-stage ohk-thanks" onClick={onDone}>
+    <section className="ohk-stage ohk-thanks">
       <div className="ohk-check-big" aria-hidden="true">✓</div>
       <h1 className="ohk-h1">Thanks for signing in!</h1>
       <p className="ohk-sub">Enjoy the tour. Let us know if you have any questions.</p>
+      <p className="ohk-thanks-note">Please grab a copy of the listing and a business card on your way in.</p>
+      <button type="button" className="ohk-submit ohk-continue" onClick={onDone}>Continue</button>
     </section>
   );
 }
@@ -706,7 +755,7 @@ function Pin({ pinHash, onOk, onCancel }) {
   );
 }
 
-function Team({ cfg, options, leads, team, online = true, offlineReady = false, signinCfg, summary, onEndNow, onRetrySummary, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
+function Team({ cfg, options, leads, team, online = true, offlineReady = false, signinCfg, summary, onChime, onEndNow, onRetrySummary, onSignedIn, onSignOut, onClose, onChange, onRetry, onClear, onReset, onMarkSent, onServiceSent }) {
   const [value, setValue] = useState(cfg.id);
   const [other, setOther] = useState(cfg.id === OTHER ? { street: cfg.address, town: cfg.town } : { street: "", town: "" });
   const me = team && team.member ? team.member : null;
@@ -784,6 +833,15 @@ function Team({ cfg, options, leads, team, online = true, offlineReady = false, 
                 <button type="button" className="ohk-ghost" onClick={() => { if (confirm("End the open house now and email the summary of everyone who signed in (" + sessLeads.length + ")?")) onEndNow(); }}>End open house now</button>
               )}
             </div>
+          </div>
+
+          <div className="ohk-chime">
+            <label className="ohk-check ohk-chime-toggle">
+              <input type="checkbox" checked={cfg.chime !== false} onChange={(e) => onChime(e.target.checked)} />
+              <span className="ohk-box" aria-hidden="true" />
+              <span>Sign-in chime<small>Plays a soft chime on this iPad each time a visitor signs in.</small></span>
+            </label>
+            <button type="button" className="ohk-ghost ohk-chime-test" onClick={() => playSignInChime()}>Test chime</button>
           </div>
 
           <div className="ohk-leadhead">
