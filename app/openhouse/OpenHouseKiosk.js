@@ -115,6 +115,8 @@ export default function OpenHouseKiosk({ options }) {
   const [leads, setLeads] = useState([]);
   const [view, setView] = useState("form"); // form | thanks | pin | team
   const [preselect, setPreselect] = useState("");
+  const [pinNext, setPinNext] = useState("team"); // where the PIN modal goes once unlocked: team | pick
+  const [pinBack, setPinBack] = useState("form"); // view to return to if the PIN modal is cancelled
   const [team, setTeam] = useState(null); // { token, member: { id, first, name, email }, exp }
   const [signinCfg, setSigninCfg] = useState("checking"); // checking | ready | not_setup | offline
   const [summaries, setSummaries] = useState({}); // sessionId -> { status: sending|sent|failed, ... }
@@ -335,15 +337,31 @@ export default function OpenHouseKiosk({ options }) {
 
   return (
     <main className="ohk">
+      {view !== "pick" && (
       <header className="ohk-top">
-        <img src="/logo.png" alt="Dynamic Duo LI" className="ohk-logo" />
-        <span className="ohk-brand">Dynamic Duo LI<small>The Realty Advisors</small></span>
-        <button type="button" className="ohk-teambtn" onClick={() => setView("pin")} aria-label="Team settings">Team</button>
+        <button type="button" className="ohk-logobtn" onClick={() => { setPinNext("pick"); setPinBack(view === "thanks" ? "thanks" : "form"); setView("pin"); }} aria-label="Pick a different open house">
+          <img src="/logo.png" alt="" className="ohk-logo" />
+          <span className="ohk-brand">Dynamic Duo LI<small>The Realty Advisors</small></span>
+        </button>
+        <button type="button" className="ohk-teambtn" onClick={() => { setPinNext("team"); setPinBack(view === "thanks" ? "thanks" : "form"); setView("pin"); }} aria-label="Team settings">Team</button>
       </header>
-      {view === "thanks" ? <Thanks onDone={() => setView("form")} /> : (
+      )}
+      {view === "pick" ? null : view === "thanks" ? <Thanks onDone={() => setView("form")} /> : (
         <SignIn cfg={cfg} onSubmit={submitLead} />
       )}
-      {view === "pin" && <Pin pinHash={cfg.pinHash} onCancel={() => setView("form")} onOk={() => setView("team")} />}
+      {view === "pin" && <Pin pinHash={cfg.pinHash} onCancel={() => setView(pinBack)} onOk={() => setView(pinNext)} />}
+      {view === "pick" && (
+        // Came back from the sign-in screen via the logo: pick a house again. The PIN, sign-ins,
+        // summaries and team sign-in all stay as they are.
+        <Setup embedded options={options} existing={cfg} team={team} online={online} offlineReady={offlineReady} onCancel={() => setView("form")}
+          onDone={(c) => {
+            const sent = (load(SUMS, {})[cfg.sessionId] || {}).status === "sent";
+            const moved = c.address !== cfg.address || (c.town || "") !== (cfg.town || "");
+            // A different house, or the same house after its summary already went out = a new open house.
+            const n = moved || sent ? { ...cfg, ...c, sessionId: newId(), ohDate: easternDate() } : { ...cfg, ...c, sessionId: cfg.sessionId, ohDate: cfg.ohDate || easternDate() };
+            save(KEY, n); setCfg(n); setView("form");
+          }} />
+      )}
       {view === "team" && (
         <Team cfg={cfg} options={options} leads={leads} team={team} signinCfg={signinCfg} summary={summaries[cfg.sessionId] || null} onEndNow={endNow} onRetrySummary={retrySummary} onSignedIn={onSignedIn} onSignOut={signOutTeam} onClose={() => setView("form")}
           onChange={(c) => {
@@ -489,52 +507,79 @@ function TimeFields({ start, end, onStart, onEnd, id = "ohk" }) {
 }
 const timeError = (start, end) => (!start || !end ? "Set the open house start and end time." : end <= start ? "The end time has to be after the start time." : "");
 
-function Setup({ options, preselect, team, online = true, offlineReady = false, onDone }) {
-  const [value, setValue] = useState(preselect || "");
-  const [other, setOther] = useState({ street: "", town: "" });
+function Setup({ options, preselect, team, online = true, offlineReady = false, onDone, existing = null, embedded = false, onCancel = null }) {
+  // existing: an open house is already set up on this iPad and the team came back to pick a house.
+  // The address, times and co-hosts start filled in, and the saved team PIN is kept.
+  const again = !!existing;
+  const known = again && options.some((o) => o.id === existing.id);
+  const [value, setValue] = useState(again ? (known ? existing.id : existing.id === OTHER ? OTHER : "") : preselect || "");
+  const [other, setOther] = useState(again && existing.id === OTHER ? { street: existing.address || "", town: existing.town || "" } : { street: "", town: "" });
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
-  const [cohosts, setCohosts] = useState([]);
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [cohosts, setCohosts] = useState(() => (again ? cleanCohosts(existing.cohostIds, team && team.member ? team.member.id : existing.host) : []));
+  const [start, setStart] = useState(again ? existing.startTime || "" : "");
+  const [end, setEnd] = useState(again ? existing.endTime || "" : "");
+  const [newPin, setNewPin] = useState(false); // "change PIN" on the pick-again screen
+  const askPin = !again || newPin;
   const [err, setErr] = useState("");
-  const host = team && team.member ? team.member.id : "";
+  const host = team && team.member ? team.member.id : again ? existing.host || "" : "";
   async function go(e) {
     e.preventDefault();
     const c = pickCfg(options, value, other);
     if (!c || !c.label) return setErr("Pick the open house address.");
     const te = timeError(start, end);
     if (te) return setErr(te);
-    if (!/^\d{4,8}$/.test(pin)) return setErr("Set a team PIN of 4 to 8 digits.");
-    if (pin !== pin2) return setErr("The two PINs don't match.");
-    onDone({ ...c, host, cohostIds: cleanCohosts(cohosts, host), pinHash: await hashPin(pin), setAt: new Date().toISOString(), sessionId: newId(), ohDate: easternDate(), startTime: start, endTime: end });
+    if (askPin) {
+      if (!/^\d{4,8}$/.test(pin)) return setErr("Set a team PIN of 4 to 8 digits.");
+      if (pin !== pin2) return setErr("The two PINs don't match.");
+    }
+    const pinHash = askPin ? await hashPin(pin) : existing.pinHash;
+    onDone({ ...c, host, cohostIds: cleanCohosts(cohosts, host), pinHash, setAt: new Date().toISOString(), sessionId: newId(), ohDate: easternDate(), startTime: start, endTime: end });
   }
-  return (
-    <main className="ohk ohk-setup">
+  const body = (
+    <>
       <form className="ohk-card" onSubmit={go} noValidate>
         <div className="ohk-card-head">
           <span className="ohk-eyebrow">Team setup</span>
-          <h1 className="ohk-h1">Open house sign-in</h1>
-          <p className="ohk-sub">Pick the address and times for today, then set a team PIN. Visitors can't change the address or see sign-ins without the PIN.</p>
+          <h1 className="ohk-h1">{again ? "Pick an open house" : "Open house sign-in"}</h1>
+          <p className="ohk-sub">{again ? "Pick the address and times, then tap Start sign-in. Your team PIN stays the same, and sign-ins already saved on this iPad are kept." : "Pick the address and times for today, then set a team PIN. Visitors can't change the address or see sign-ins without the PIN."}</p>
         </div>
         <div className="ohk-body">
-          {host && <p className="ohk-signedas">Signed in as <b>{team.member.name}</b> · {team.member.email}</p>}
+          {team && team.member && <p className="ohk-signedas">Signed in as <b>{team.member.name}</b> · {team.member.email}</p>}
           <AddressPicker options={options} value={value} other={other} onValue={setValue} onOther={setOther} />
           {host && <CohostPicker host={host} value={cohosts} onChange={setCohosts} />}
           <TimeFields start={start} end={end} onStart={(v) => { setStart(v); setErr(""); }} onEnd={(v) => { setEnd(v); setErr(""); }} />
           <p className="ohk-note ohk-time-note">After the end time, one email with everyone who signed in goes to {host ? "you" + (cohosts.length ? " (co-hosts cc'd)" : "") : "the team inbox"}. No emails go out after each sign-in.</p>
+          {again && !newPin && (
+            <p className="ohk-note ohk-pin-kept">Team PIN: saved on this iPad. <button type="button" className="ohk-linkbtn" onClick={() => setNewPin(true)}>Change PIN</button></p>
+          )}
+          {askPin && (
           <div className="ohk-row2">
             <div><label className="ohk-label" htmlFor="ohk-pin">Team PIN</label><input id="ohk-pin" className="ohk-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(digits(e.target.value).slice(0, 8))} /></div>
             <div><label className="ohk-label" htmlFor="ohk-pin2">Repeat PIN</label><input id="ohk-pin2" className="ohk-input" type="password" inputMode="numeric" autoComplete="off" value={pin2} onChange={(e) => setPin2(digits(e.target.value).slice(0, 8))} /></div>
           </div>
+          )}
           {err && <p className="ohk-err" role="alert">{err}</p>}
           <button className="ohk-submit" type="submit">Start sign-in</button>
           <p className="ohk-fine">The address and PIN are saved on this iPad only.</p>
           <OfflineNote where="setup" online={online} offlineReady={offlineReady} />
         </div>
       </form>
-    </main>
+    </>
   );
+  if (embedded) {
+    return (
+      <div className="ohk-setup ohk-repick">
+        <header className="ohk-top">
+          <img src="/logo.png" alt="Dynamic Duo LI" className="ohk-logo" />
+          <span className="ohk-brand">Dynamic Duo LI<small>The Realty Advisors</small></span>
+          {onCancel && <button type="button" className="ohk-teambtn ohk-backbtn" onClick={onCancel}>Back to sign-in</button>}
+        </header>
+        {body}
+      </div>
+    );
+  }
+  return <main className="ohk ohk-setup">{body}</main>;
 }
 
 const EMPTY = { name: "", currentStreet: "", currentTown: "", phone: "", email: "", ownRent: "", agent: false, agentName: "", agentContact: "", buyerTypes: [], website: "" };
