@@ -9,6 +9,9 @@ export const metadata = {
   description: "Open house sign-in.",
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
   alternates: { canonical: "/openhouse" },
+  // Home Screen app (iPad): only this page links the manifest, so the rest of the site is unchanged.
+  manifest: "/openhouse-manifest.json",
+  appleWebApp: { capable: true, title: "Open House", statusBarStyle: "black-translucent" },
 };
 export const viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#1d2a3a" };
 

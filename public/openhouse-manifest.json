@@ -1,0 +1,24 @@
+{
+  "name": "Dynamic Duo Open House",
+  "short_name": "Open House",
+  "description": "Team open house sign-in for the iPad.",
+  "start_url": "/openhouse",
+  "scope": "/openhouse",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1ece1",
+  "theme_color": "#1d2a3a",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
