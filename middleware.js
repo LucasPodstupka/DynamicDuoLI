@@ -9,6 +9,8 @@ export function middleware(req) {
   if (req.nextUrl.pathname.startsWith("/welcome")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   // Hidden expired-listing page (sent by link only): never indexed on any host.
   if (req.nextUrl.pathname.startsWith("/relist") || req.nextUrl.pathname.startsWith("/second-look")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  // New Year's mailer page (QR code on letters): keep out of search results.
+  if (req.nextUrl.pathname.startsWith("/newyears")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   // Team-only open house sign-in (iPad): never indexed on any host.
   if (req.nextUrl.pathname.startsWith("/openhouse")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
