@@ -13,14 +13,29 @@ const NAV = [
 ];
 
 // hideCalls: /second-look only. There the form is the only contact option, so the "Talk With Our Team" call menu is left out.
-export function SiteHeader({ current, hideCalls = false }) {
+// minimal: /newyears only (mailer QR page). Leaves out the full .topnav so mailer visitors stay on the page,
+// and shows just the brand plus a direct text / call option for Nick. Default false, so no other page changes.
+export function SiteHeader({ current, hideCalls = false, minimal = false }) {
   return (
-    <header className="topbar scrolled" id="topbar">
+    <header className={`topbar scrolled${minimal ? " topbar-minimal" : ""}`} id="topbar">
       <div className="topbar-inner">
+        {minimal ? (
+          <span className="brand">
+            <span className="brand-logo"><img src="/logo.png" alt="Dynamic Duo LI" /></span>
+            <span className="brand-txt"><b>Dynamic Duo LI</b><span>Long Island Real Estate</span></span>
+          </span>
+        ) : (
         <a className="brand" href="/">
           <span className="brand-logo"><img src="/logo.png" alt="Dynamic Duo LI" /></span>
           <span className="brand-txt"><b>Dynamic Duo LI</b><span>Long Island Real Estate</span></span>
         </a>
+        )}
+        {minimal ? (
+          <div className="topbar-direct">
+            <a href="sms:+15164049544">Text Nick</a>
+            <a href="tel:+15164049544">Call 516.404.9544</a>
+          </div>
+        ) : (
         <nav className="topnav">
           {NAV.map(([href, label]) => (
             <a key={href} href={href} aria-current={current === href ? "page" : undefined}>{label}</a>
@@ -29,6 +44,7 @@ export function SiteHeader({ current, hideCalls = false }) {
           <a className="topig" href="https://instagram.com/dynamicduoli" target="_blank" rel="noopener noreferrer" aria-label="@dynamicduoli on Instagram">{IG}</a>
           <a className="topcta" href="/#selector">Work With Us</a>
         </nav>
+        )}
       </div>
     </header>
   );
