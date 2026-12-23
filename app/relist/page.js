@@ -2,8 +2,9 @@ import { SiteHeader, SiteFooter } from "../../components/SiteChrome";
 import ListingCard from "../../components/ListingCard";
 import DealRail from "../../components/DealRail";
 import { SlTracker, SlFamiliar, SlForm } from "../../components/SecondLook";
-import { dealStats, shortMoney } from "../../lib/listings";
-import { ZILLOW_REVIEWS, IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold, teamOfficeCurrent } from "../../lib/proof-blocks";
+import { shortMoney } from "../../lib/listings";
+import { siteStats } from "../../lib/site-stats";
+import { IG_HTML, IG_EXPLAIN, teamHtmlWithTitles, welcomeQuotes, currentDeals, recentSold, teamOfficeCurrent } from "../../lib/proof-blocks";
 import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
 import Image from "next/image";
 import STORIES from "../../data/second-look-stories.json";
@@ -92,7 +93,8 @@ function FormCta({ ghost = false, children = "Get a free second opinion" }) {
 }
 
 export default function Relist() {
-  const d = dealStats();
+  const d = siteStats();
+  const ZILLOW_REVIEWS = d.zillowReviewsWithoutLucas;
   // Cards never show the MLS description, so leave it out of the page payload.
   const card = ({ description, ...l }) => l;
   // Team deals plus office listings co-listed by Lucas, Nick or Jeff (e.g. 1837 Dogwood Lane).

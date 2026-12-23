@@ -30,7 +30,7 @@ function initListingsCarousel() {
   });
 }
 
-export default function HomeClient({ meta, wws = "", team = "", strip = "" }) {
+export default function HomeClient({ meta, wws = "", team = "", strip = "", zillowReviews }) {
   useEffect(() => {
     fillHomeStrip();
     document.querySelectorAll("[data-oh-end]").forEach((a) => {
@@ -50,5 +50,5 @@ export default function HomeClient({ meta, wws = "", team = "", strip = "" }) {
     return () => clearTimeout(t);
   }, []);
 
-  return <div dangerouslySetInnerHTML={{ __html: MARKUP.replace(HERO_META, meta).replace('<div class="hero-copy">', '<div class="hero-copy">' + team).replace('<div class="wrap team-band">', strip + '<div class="wrap team-band">').replace("<!--WHERE-WE-SELL-->", wws).replace("<!--REVIEWS-->", teaserHtml()).replace("<!--FH-FOOT-->", FOOTER_FH_HTML).split("<!--FH-NOTE-->").join(FORM_FH_NOTE) }} />;
+  return <div dangerouslySetInnerHTML={{ __html: (zillowReviews == null ? MARKUP : MARKUP.replace(/<b data-count="\d+" data-suffix="">\d+<\/b><span>Zillow Reviews<\/span>/, `<b data-count="${zillowReviews}" data-suffix="">${zillowReviews}</b><span>Zillow Reviews</span>`)).replace(HERO_META, meta).replace('<div class="hero-copy">', '<div class="hero-copy">' + team).replace('<div class="wrap team-band">', strip + '<div class="wrap team-band">').replace("<!--WHERE-WE-SELL-->", wws).replace("<!--REVIEWS-->", teaserHtml()).replace("<!--FH-FOOT-->", FOOTER_FH_HTML).split("<!--FH-NOTE-->").join(FORM_FH_NOTE) }} />;
 }
