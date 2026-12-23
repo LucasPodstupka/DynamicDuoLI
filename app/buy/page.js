@@ -1,5 +1,6 @@
 import ServicePage from "../../components/ServicePage";
-import { teamStats, dealStats, shortMoney } from "../../lib/listings";
+import { teamStats, shortMoney } from "../../lib/listings";
+import { siteStats } from "../../lib/site-stats";
 import "../site-pages.css";
 
 export const revalidate = 86400;
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default function Buy() {
   const s = teamStats();
-  const d = dealStats();
+  const d = siteStats();
   return (
     <ServicePage
       path="/buy"

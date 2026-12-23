@@ -4,7 +4,8 @@ import ListingCard from "../../components/ListingCard";
 import DealRail from "../../components/DealRail";
 import NewYearsForm, { NewYearsFormWithBucket } from "../../components/NewYearsForm";
 import NewYearsTeamLinks from "../../components/NewYearsTeamLinks";
-import { dealStats, shortMoney } from "../../lib/listings";
+import { shortMoney } from "../../lib/listings";
+import { siteStats } from "../../lib/site-stats";
 import { TEAM_HTML, IG_HTML, IG_EXPLAIN, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
 import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
 import { FORM_FH_NOTE } from "../../lib/compliance";
@@ -27,7 +28,7 @@ export const metadata = {
 };
 
 // Homepage Zillow total (all three agents). /welcome leaves Lucas's reviews out; this page matches the homepage.
-const ZILLOW_TOTAL = REV.agents.reduce((n, a) => n + a.count, 0);
+const ZILLOW_TOTAL = siteStats().zillowReviews;
 
 // Same team cards as /welcome, with Lucas's Zillow review link put back so all three link to their reviews.
 const NY_TEAM_HTML = TEAM_HTML.replace(
@@ -49,7 +50,7 @@ const JUMPS = [
 ];
 
 export default function NewYears() {
-  const d = dealStats();
+  const d = siteStats();
   const current = currentDeals();
   const sold = recentSold();
   const activeN = current.filter((l) => l.status === "Active").length;

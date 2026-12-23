@@ -2,8 +2,9 @@ import { SiteHeader, SiteFooter } from "../../components/SiteChrome";
 import ListingCard from "../../components/ListingCard";
 import DealRail from "../../components/DealRail";
 import ClientFeedback from "../../components/ClientFeedback";
-import { dealStats, shortMoney } from "../../lib/listings";
-import { ZILLOW_REVIEWS, TEAM_HTML, IG_HTML, IG_EXPLAIN, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
+import { shortMoney } from "../../lib/listings";
+import { siteStats } from "../../lib/site-stats";
+import { TEAM_HTML, IG_HTML, IG_EXPLAIN, welcomeQuotes, currentDeals, recentSold } from "../../lib/proof-blocks";
 import { WEB3FORMS_KEY, TEAM_EMAILS } from "../../lib/web3forms";
 import "../site-pages.css";
 import "../listings/listings.css";
@@ -21,7 +22,8 @@ export const metadata = {
 };
 
 export default function Welcome() {
-  const d = dealStats();
+  const d = siteStats();
+  const ZILLOW_REVIEWS = d.zillowReviewsWithoutLucas;
   const current = currentDeals();
   const sold = recentSold();
   const activeN = current.filter((l) => l.status === "Active").length;

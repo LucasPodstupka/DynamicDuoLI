@@ -1,5 +1,6 @@
 import HomeClient from "../components/HomeClient";
-import { dealStats, publicListings, listingSlug } from "../lib/listings";
+import { publicListings, listingSlug } from "../lib/listings";
+import { siteStats } from "../lib/site-stats";
 import { upcomingOpenHouses, fmtOpenHouse } from "../lib/open-houses";
 import { TOWNS, listingsForTown } from "../lib/towns";
 import "./site-pages.css";
@@ -13,7 +14,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 // Hero stats and "Where we sell" are computed from data/listings.json + data/past-sales.json.
 export default function Home() {
-  const s = dealStats();
+  const s = siteStats();
   const meta =
     `<div><b data-count="${s.allTime.count}" data-suffix="">${s.allTime.count}</b><span>Homes Sold · Since ${s.allTime.since}</span></div>` +
     `<div><b>${vol(s.allTime.volume)}</b><span>Sold Volume · Since ${s.allTime.since}</span></div>`;
@@ -55,5 +56,5 @@ export default function Home() {
   const strip = live.length
     ? `<div class="hf-rail hf-n${Math.min(live.length, 4)} reveal" aria-label="Current listings"><button type="button" class="hf-nav hf-prev" aria-label="Previous listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div class="hf-strip"><div class="hf-track">${items}</div></div><button type="button" class="hf-nav hf-next" aria-label="Next listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>`
     : "";
-  return <HomeClient meta={meta} wws={wws} team={team} strip={strip + board} />;
+  return <HomeClient meta={meta} zillowReviews={s.zillowReviews} wws={wws} team={team} strip={strip + board} />;
 }
