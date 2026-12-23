@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { SiteHeader, SiteFooter } from "../../components/SiteChrome";
-import NewYearsForm, { NewYearsFormWithBucket, NewYearsCalendlyLink } from "../../components/NewYearsForm";
-import { calendlyHref } from "../../lib/newyears";
+import NewYearsForm, { NewYearsFormWithBucket } from "../../components/NewYearsForm";
 import NewYearsTeamLinks from "../../components/NewYearsTeamLinks";
 import { dealStats, shortMoney } from "../../lib/listings";
 import { TEAM_HTML, welcomeQuotes } from "../../lib/proof-blocks";
@@ -65,9 +64,6 @@ export default function NewYears() {
           </p>
           <div className="ny-cta">
             <a className="sp-btn" href="#next-steps">Get an Updated 2027 Home Value</a>
-            <Suspense fallback={<a className="sp-btn ghost" href={calendlyHref("")} target="_blank" rel="noopener noreferrer">Book a 10 Minute Call</a>}>
-              <NewYearsCalendlyLink className="sp-btn ghost">Book a 10 Minute Call</NewYearsCalendlyLink>
-            </Suspense>
           </div>
           <p className="ny-contact">
             Prefer to text? <a href="sms:+15164049544">Text Nick at 516.404.9544</a> or <a href="tel:+15164049544">call 516.404.9544</a>.

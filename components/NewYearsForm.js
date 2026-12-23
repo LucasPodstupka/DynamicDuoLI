@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { calendlyHref, cleanBucket } from "../lib/newyears";
 
 // 2027 Next Steps form on /newyears (New Year's mailer). Sent privately to Nick, Jeff and Lucas
 // through the same Web3Forms path and team inboxes as the homepage lead forms.
@@ -15,7 +14,7 @@ const INTENTS = [
 const WAYS = ["Text", "Call", "Email"];
 
 // Keep only simple characters so a tampered QR link can't inject anything into the email.
-export { cleanBucket };
+export const cleanBucket = (v) => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
 
 // The site has no analytics installed today. If any of the usual ones is added later, the mailer
 // bucket is passed along; otherwise nothing happens.
@@ -31,16 +30,6 @@ function reportBucket(bucket) {
 export function NewYearsFormWithBucket(props) {
   const params = useSearchParams();
   return <NewYearsForm {...props} bucket={cleanBucket(params.get("bucket"))} />;
-}
-
-// Only rendered inside <Suspense> (see page.js). The fallback is the same link without a bucket tag.
-export function NewYearsCalendlyLink({ className, children }) {
-  const params = useSearchParams();
-  return (
-    <a className={className} href={calendlyHref(params.get("bucket"))} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  );
 }
 
 export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], fhNote = "" }) {
