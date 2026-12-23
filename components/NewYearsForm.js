@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { calendlyHref, cleanBucket } from "../lib/newyears";
 
 // 2027 Next Steps form on /newyears (New Year's mailer). Sent privately to Nick, Jeff and Lucas
 // through the same Web3Forms path and team inboxes as the homepage lead forms.
@@ -14,7 +15,7 @@ const INTENTS = [
 const WAYS = ["Text", "Call", "Email"];
 
 // Keep only simple characters so a tampered QR link can't inject anything into the email.
-export const cleanBucket = (v) => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+export { cleanBucket };
 
 // The site has no analytics installed today. If any of the usual ones is added later, the mailer
 // bucket is passed along; otherwise nothing happens.
@@ -30,6 +31,16 @@ function reportBucket(bucket) {
 export function NewYearsFormWithBucket(props) {
   const params = useSearchParams();
   return <NewYearsForm {...props} bucket={cleanBucket(params.get("bucket"))} />;
+}
+
+// Only rendered inside <Suspense> (see page.js). The fallback is the same link without a bucket tag.
+export function NewYearsCalendlyLink({ className, children }) {
+  const params = useSearchParams();
+  return (
+    <a className={className} href={calendlyHref(params.get("bucket"))} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
 }
 
 export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], fhNote = "" }) {
@@ -51,9 +62,16 @@ export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], 
       el.classList.toggle("invalid", !ok);
       if (!ok) bad.push(el);
     });
+    // Phone and email are each optional, but at least one is needed so we can follow up.
+    const phoneEl = form.querySelector("[name=phone]");
     const emailEl = form.querySelector("[name=email]");
-    if (v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))) { emailEl.classList.add("invalid"); bad.push(emailEl); }
+    const noContact = !v("phone") && !v("email");
+    phoneEl.classList.toggle("invalid", noContact);
+    emailEl.classList.toggle("invalid", noContact);
+    const badEmail = !!v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"));
+    if (badEmail) { emailEl.classList.add("invalid"); bad.push(emailEl); }
     if (bad.length) return setState({ kind: "err", msg: "Please fill in the required fields." });
+    if (noContact) return setState({ kind: "err", msg: "Please enter a phone number or email address so we can follow up." });
 
     const done = () => { form.reset(); setState({ kind: "ok", msg: "Thank you. Your note went straight to Nick, Jeff and Lucas, and we will follow up within 24 hours." }); };
     if (data.botcheck || data.website) return done(); // honeypot
@@ -71,6 +89,8 @@ export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], 
       "",
       `Notes:\n${v("notes") || "(none)"}`,
     ].join("\n");
+    // Only send replyto when an email was given, so Web3Forms accepts phone only submissions.
+    const replyTo = v("email") ? { replyto: v("email") } : {};
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
@@ -80,7 +100,7 @@ export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], 
           subject: `New Year's 2027 Next Steps (${bucketLabel}): ${v("name")} | DynamicDuoLI`,
           from_name: "DynamicDuoLI Website",
           cc: teamEmails.join(","),
-          replyto: v("email"),
+          ...replyTo,
           botcheck: false,
           "Lead Type": "New Year's Mailer 2027",
           "Mailer bucket": bucketLabel,
@@ -131,13 +151,14 @@ export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], 
             <input id="ny-address" className="ctrl" type="text" name="address" autoComplete="street-address" required />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="ny-phone">Phone <span className="req">*</span></label>
-            <input id="ny-phone" className="ctrl" type="tel" name="phone" autoComplete="tel" inputMode="tel" required />
+            <label className="field-label" htmlFor="ny-phone">Phone</label>
+            <input id="ny-phone" className="ctrl" type="tel" name="phone" autoComplete="tel" inputMode="tel" aria-describedby="ny-contact-note" />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="ny-email">Email <span className="req">*</span></label>
-            <input id="ny-email" className="ctrl" type="email" name="email" autoComplete="email" required />
+            <label className="field-label" htmlFor="ny-email">Email</label>
+            <input id="ny-email" className="ctrl" type="email" name="email" autoComplete="email" aria-describedby="ny-contact-note" />
           </div>
+          <p className="field field-full ny-contact-note" id="ny-contact-note">Enter either a phone number or an email address, whichever you prefer.</p>
           <fieldset className="field field-full">
             <legend className="field-label">Preferred way to connect</legend>
             <div className="radios">
