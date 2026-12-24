@@ -60,7 +60,7 @@ export default function NewYears() {
           <span className="eyebrow">Dynamic Duo LI</span>
           <h1 className="sp-title">Happy New Year.</h1>
           <p className="sp-lead wl-lead">
-            Thank you for reaching out to our small local business this past year. Whether we have already met at your home, spoken on the phone, or have not had the chance to connect yet, we want to wish you and your family a great 2027. Here is a look at who we are, everything we offer, and how we can help whenever you are ready.
+            Thank you for reaching out to our local team this past year. Whether we have already met at your home, spoken on the phone, or have not had the chance to connect yet, we want to wish you and your family a great 2027. Here is a look at who we are, everything we offer, and how we can help whenever you are ready.
           </p>
           <div className="ny-cta">
             <a className="sp-btn" href="#next-steps">Get an Updated 2027 Home Value</a>
