@@ -40,7 +40,7 @@ const OFFERS = [
 ];
 
 const JUMPS = [
-  ["#next-steps", "Next steps"], ["#what-we-offer", "What we offer"], ["#team", "Team"], ["#reviews", "Reviews"],
+  ["#team", "Team"], ["#what-we-offer", "What we offer"], ["#next-steps", "Next steps"], ["#reviews", "Reviews"],
 ];
 
 // 2026 team totals Nick confirmed for the mailer: 82 closed deals, $66.6M volume (CEO deck, Dec 15, 2026).
@@ -79,13 +79,11 @@ export default function NewYears() {
           </nav>
         </section>
 
-        <section className="sp-section wrap" id="next-steps">
-          <span className="eyebrow">2027 next steps</span>
-          <h2 className="sp-h2 wl-h2">Ready for your next step in 2027?</h2>
-          <p className="wl-sub">Tell us where you are at and we will follow up within 24 hours. No pressure, no spam, just straight talk.</p>
-          <Suspense fallback={<NewYearsForm accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} fhNote={FORM_FH_NOTE} />}>
-            <NewYearsFormWithBucket accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} fhNote={FORM_FH_NOTE} />
-          </Suspense>
+        <section className="sp-section wrap" id="team">
+          <span className="eyebrow">Who we are</span>
+          <h2 className="sp-h2 wl-h2">The team</h2>
+          <div className="wl-team" dangerouslySetInnerHTML={{ __html: NY_TEAM_HTML }} />
+          <NewYearsTeamLinks />
         </section>
 
         <section className="sp-section wrap" id="what-we-offer">
@@ -103,11 +101,13 @@ export default function NewYears() {
           </div>
         </section>
 
-        <section className="sp-section wrap" id="team">
-          <span className="eyebrow">Who we are</span>
-          <h2 className="sp-h2 wl-h2">The team</h2>
-          <div className="wl-team" dangerouslySetInnerHTML={{ __html: NY_TEAM_HTML }} />
-          <NewYearsTeamLinks />
+        <section className="sp-section wrap" id="next-steps">
+          <span className="eyebrow">2027 next steps</span>
+          <h2 className="sp-h2 wl-h2">Ready for your next step in 2027?</h2>
+          <p className="wl-sub">Tell us where you are at and we will follow up within 24 hours. No pressure, no spam, just straight talk.</p>
+          <Suspense fallback={<NewYearsForm accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} fhNote={FORM_FH_NOTE} />}>
+            <NewYearsFormWithBucket accessKey={WEB3FORMS_KEY} teamEmails={TEAM_EMAILS} fhNote={FORM_FH_NOTE} />
+          </Suspense>
         </section>
 
         <section className="sp-section wrap wl-reviews" id="reviews">
