@@ -27,6 +27,8 @@
 
 /* Next steps form */
 .ny-form{max-width:820px}
+/* Next steps: heading and intro stacked above the form (not side by side), per Nick. */
+#next-steps>.ny-form{margin-top:22px}
 .ny .ny-pills .radio span{border-radius:999px}
 .ny-fh .fh-note{margin:18px 0 0}
 .ny .ny-form .submit{margin-top:18px}
@@ -42,9 +44,6 @@
 @media(min-width:1024px){
   .ny .sp-hero>.wl-stats{grid-row:1/span 7}
   .ny-lead,.ny .wl-lead{font-size:19px!important}
-  #next-steps{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;column-gap:56px;align-items:start;align-content:start}
-  #next-steps>*{grid-column:1}
-  #next-steps>.ny-form{grid-column:2;grid-row:1/span 3}
 }
 
 /* Minimal header (SiteHeader minimal): brand plus Nick's direct text / call option, no site nav. */
