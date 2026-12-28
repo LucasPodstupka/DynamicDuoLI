@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./concept.css";
 import { Cormorant_Garamond, Inter } from "next/font/google";
+import MetaPixel from "../components/MetaPixel";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -100,6 +101,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LD) }} />
+        <MetaPixel />
         {children}
       </body>
     </html>

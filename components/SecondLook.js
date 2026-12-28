@@ -138,6 +138,7 @@ export function SlForm({ accessKey, teamEmails = [] }) {
       });
       const out = await res.json();
       if (!out.success) throw new Error(out.message || "Submit failed");
+      trackMetaEvent("Lead", { content_name: "Relist Second Look Form", content_category: "seller_valuation" });
       await sheet;
       setDone(true);
     } catch {

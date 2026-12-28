@@ -33,7 +33,7 @@ export default function Privacy() {
       <p style={p}>We don&rsquo;t sell your personal information. We may share details with people involved in your transaction, such as a lender, attorney or inspector, when you ask us to or when it&rsquo;s needed to move your deal forward. [confirm]</p>
 
       <h2 style={h2}>Cookies and analytics</h2>
-      <p style={p}>This site doesn&rsquo;t run advertising trackers. Our hosting and font providers may log standard technical data such as IP address and browser type. [confirm]</p>
+      <p style={p}>We use the Meta Pixel on public pages to measure ad performance, understand which pages visitors view, and share relevant Dynamic Duo LI updates on Facebook and Instagram. Meta may use cookies and similar technologies to collect or receive information from this site. You can manage your ad preferences in your Meta account settings or opt out through the <a href="https://optout.aboutads.info/" target="_blank" rel="noopener noreferrer">Digital Advertising Alliance</a>. Our hosting and font providers may also log standard technical data such as IP address and browser type.</p>
 
       <h2 style={h2}>Retention and your choices</h2>
       <p style={p}>You can ask us to update or delete the information you sent, or to stop contacting you, at any time by emailing <a href="mailto:dynamicduoli@therealtyadvisors.com">dynamicduoli@therealtyadvisors.com</a> or calling 516-826-1111. We keep inquiries only as long as needed to serve you and meet any legal record-keeping requirements. [confirm]</p>
