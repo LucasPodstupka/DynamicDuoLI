@@ -278,9 +278,16 @@ export default function ListingsClient({ listings: all, office = [] }) {
 
   useEffect(() => {
     const h = window.location.hash.replace("#", "");
+    if (/^office-/i.test(h)) {
+      const mls = decodeURIComponent(h.slice(7));
+      setTab("Office");
+      const match = office.find((x) => String(x.mls) === mls);
+      if (match) setOpen(match);
+      return;
+    }
     const t = TABS.find((x) => x.key.toLowerCase() === h.toLowerCase());
     if (t) setTab(t.key);
-  }, []);
+  }, [office]);
 
   const choose = (k) => {
     setTab(k);

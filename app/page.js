@@ -1,5 +1,5 @@
 import HomeClient from "../components/HomeClient";
-import { dealStats, publicListings, listingSlug } from "../lib/listings";
+import { dealStats, publicListings, officeListings, listingSlug, money } from "../lib/listings";
 import { upcomingOpenHouses, fmtOpenHouse } from "../lib/open-houses";
 import { TOWNS, listingsForTown } from "../lib/towns";
 import "./site-pages.css";
@@ -34,10 +34,32 @@ export default function Home() {
     [["lucas", "Lucas Podstupka"], ["nick", "Nick Barberio"], ["jeff", "Jeff Memisha"]]
       .map(([k, n]) => `<img src="/team/${k}.jpg" alt="${n}" width="56" height="56" decoding="async">`).join("") +
     `<span>Lucas · Nick · Jeff</span></div>`;
-  const live = publicListings().filter((l) => l.status === "Active" && l.photos && l.photos.length);
-  const card = (l) =>
-    `<a class="hf-card" href="/listings/${listingSlug(l)}"><img src="${l.photos[0]}.webp" srcset="${l.photos[0]}-sm.webp 480w, ${l.photos[0]}.webp 1200w" sizes="(max-width:560px) 86vw, 420px" alt="${esc(l.address)}, ${esc(l.town)}" width="420" height="280" loading="lazy" decoding="async">` +
-    `<span class="hf-badge hf-${l.status.toLowerCase()}">${l.status}</span><b>${esc(l.address)}</b><small>${esc(l.town)}</small></a>`;
+  const teamLive = publicListings().filter((l) => l.status === "Active" && l.photos && l.photos.length);
+  const seenMls = new Set(teamLive.map((l) => String(l.mls)));
+  const officeLive = officeListings().filter(
+    (l) =>
+      l.status === "Active" &&
+      l.photos &&
+      l.photos.length &&
+      !/rent|lease/i.test(l.propertyType || "") &&
+      !/74\s+w(est)?\.?\s+hoffman/i.test(l.address || "") &&
+      !seenMls.has(String(l.mls))
+  );
+  const live = [...teamLive, ...officeLive];
+  const card = (l) => {
+    const isOffice = l.side === "office";
+    const href = isOffice ? `/listings#office-${encodeURIComponent(l.mls)}` : `/listings/${listingSlug(l)}`;
+    const badgeClass = isOffice ? "hf-badge hf-office" : `hf-badge hf-${l.status.toLowerCase()}`;
+    const badgeText = isOffice ? "Office Listing" : l.status;
+    const price = l.listPrice ? ` · ${money(l.listPrice)}` : "";
+    const creditLine = isOffice
+      ? `Listed by ${esc(l.listAgent || "The Realty Advisors")}, The Realty Advisors`
+      : "Dynamic Duo LI · The Realty Advisors";
+    return (
+      `<a class="hf-card" href="${href}"><img src="${l.photos[0]}.webp" srcset="${l.photos[0]}-sm.webp 480w, ${l.photos[0]}.webp 1200w" sizes="(max-width:560px) 86vw, 420px" alt="${esc(l.address)}, ${esc(l.town)}" width="420" height="280" loading="lazy" decoding="async">` +
+      `<span class="${badgeClass}">${badgeText}</span><b>${esc(l.address)}</b><small>${esc(l.town)}${price}</small><span class="hf-credit">${creditLine}</span></a>`
+    );
+  };
   const ohs = upcomingOpenHouses();
   const ohItem = (o) => {
     const parts = o.address.split(",").map((x) => x.trim());
@@ -52,8 +74,11 @@ export default function Home() {
     : "";
   const items = live.map(card).join("");
   // Manual left/right carousel — visitor browses at their own pace.
+  const stripHead = officeLive.length
+    ? `<div class="hf-head reveal"><span class="eyebrow">The Realty Advisors Active Listings</span><a class="hf-all" href="/listings#office">See all office listings &rarr;</a></div>`
+    : "";
   const strip = live.length
-    ? `<div class="hf-rail hf-n${Math.min(live.length, 4)} reveal" aria-label="Current listings"><button type="button" class="hf-nav hf-prev" aria-label="Previous listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div class="hf-strip"><div class="hf-track">${items}</div></div><button type="button" class="hf-nav hf-next" aria-label="Next listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>`
+    ? stripHead + `<div class="hf-rail hf-n${Math.min(live.length, 4)} reveal" aria-label="The Realty Advisors active listings"><button type="button" class="hf-nav hf-prev" aria-label="Previous listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div class="hf-strip"><div class="hf-track">${items}</div></div><button type="button" class="hf-nav hf-next" aria-label="Next listings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>`
     : "";
   return <HomeClient meta={meta} wws={wws} team={team} strip={strip + board} />;
 }
