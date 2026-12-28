@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { trackMetaEvent } from "../lib/meta-pixel";
 
 // 2027 Next Steps form on /newyears (New Year's mailer). Sent privately to Nick, Jeff and Lucas
 // through the same Web3Forms path and team inboxes as the homepage lead forms.
@@ -106,6 +107,7 @@ export default function NewYearsForm({ bucket = "", accessKey, teamEmails = [], 
       });
       const out = await res.json();
       if (!out.success) throw new Error(out.message || "Submit failed");
+      trackMetaEvent("Lead", { content_name: "New Years Form", content_category: "seller_valuation" });
       done();
     } catch (err) {
       setState({ kind: "err", msg: "Something went wrong. Please call or text us directly." });
