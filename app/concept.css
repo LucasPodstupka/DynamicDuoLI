@@ -253,3 +253,12 @@ fieldset.field>legend.field-label+*{clear:both}
 .hf-n1 .hf-nav,.hf-n2 .hf-nav{visibility:hidden}
 @media(min-width:900px){.hf-n2 .hf-card{width:clamp(300px,36vw,460px)!important}}
 @media(max-width:560px){.hf-track{justify-content:flex-start;gap:12px}.hf-card,.hf-n1 .hf-card,.hf-n2 .hf-card{width:82vw!important}.hf-card img{height:auto}.hf-n2 .hf-nav{visibility:visible}}
+
+/* Homepage brokerage active listings header & attribution */
+.hf-head{max-width:1200px;margin:0 auto 10px;padding:0 46px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hf-all{font-size:13px;font-weight:600;color:var(--ink,#14213d);text-decoration:none;border-bottom:1px solid var(--brass,#b08d57);padding-bottom:2px}
+.hf-all:hover{color:var(--brass,#b08d57)}
+.hf-office{background:#14213d;color:#f5efe3;border:1px solid rgba(176,141,87,.55)}
+.hf-card small{padding:4px 16px 2px}
+.hf-credit{display:block;font-size:12px;line-height:1.35;color:var(--muted,#555);padding:2px 16px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.hf-head{padding:0 16px;margin-bottom:8px}.hf-credit{font-size:11.5px;padding:2px 12px 12px}}
