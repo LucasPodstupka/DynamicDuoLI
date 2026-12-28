@@ -49,15 +49,10 @@ export default function Home() {
   const card = (l) => {
     const isOffice = l.side === "office";
     const href = isOffice ? `/listings#office-${encodeURIComponent(l.mls)}` : `/listings/${listingSlug(l)}`;
-    const badgeClass = isOffice ? "hf-badge hf-office" : `hf-badge hf-${l.status.toLowerCase()}`;
-    const badgeText = isOffice ? "Office Listing" : l.status;
     const price = l.listPrice ? ` · ${money(l.listPrice)}` : "";
-    const creditLine = isOffice
-      ? `Listed by ${esc(l.listAgent || "The Realty Advisors")}, The Realty Advisors`
-      : "Dynamic Duo LI · The Realty Advisors";
     return (
       `<a class="hf-card" href="${href}"><img src="${l.photos[0]}.webp" srcset="${l.photos[0]}-sm.webp 480w, ${l.photos[0]}.webp 1200w" sizes="(max-width:560px) 86vw, 420px" alt="${esc(l.address)}, ${esc(l.town)}" width="420" height="280" loading="lazy" decoding="async">` +
-      `<span class="${badgeClass}">${badgeText}</span><b>${esc(l.address)}</b><small>${esc(l.town)}${price}</small><span class="hf-credit">${creditLine}</span></a>`
+      `<span class="hf-badge hf-office">Office Listing</span><b>${esc(l.address)}</b><small>${esc(l.town)}${price}</small><span class="hf-credit">The Realty Advisors</span></a>`
     );
   };
   const ohs = upcomingOpenHouses();
