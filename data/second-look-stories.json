@@ -30,7 +30,7 @@
       "town": "Massapequa",
       "before": "The home expired three times from 2020 to 2025, at prices as high as $1,799,999.",
       "result": "Sold with us on December 1, 2026.",
-      "hidden": false,
+      "hidden": true,
       "image": "/relist-photos/clearwater.webp",
       "imageAlt": "Front of the home at 53 Clearwater Avenue, Massapequa"
     },
