@@ -47,35 +47,51 @@ export function GradeTracker() {
   return null;
 }
 
-// Same five questions, same order, as the printed card. Any grades they tap go along with the form.
-export function GradeRows({ rows }) {
+// Same five lines, same order, as the printed card. Our answer always shows, so nobody has to grade twice.
+export function GradeRows({ rows, extras }) {
   const [grades, setGrades] = useState({});
+  const [checked, setChecked] = useState({});
   useEffect(() => {
-    setPains(rows.filter((r) => grades[r.q]).map((r) => `${r.q} ${grades[r.q]}`));
-  }, [grades, rows]);
+    setPains([
+      ...rows.filter((r) => grades[r.line]).map((r) => `${r.line}: ${grades[r.line]}`),
+      ...extras.filter((x) => checked[x]),
+    ]);
+  }, [grades, checked, rows, extras]);
   return (
-    <ol className="gr-rows">
-      {rows.map((r, i) => (
-        <li className="gr-row" key={r.q}>
-          <h2 className="gr-q" id={`gr-q-${i}`}><span>{i + 1}.</span> {r.q}</h2>
-          <p className="gr-ours">{r.a}</p>
-          <div className="gr-opts" role="radiogroup" aria-labelledby={`gr-q-${i}`}>
-            {GRADES.map((g) => (
-              <label className="gr-opt" key={g}>
-                <input type="radio" name={`grade-${i}`} value={g} checked={grades[r.q] === g} onChange={() => setGrades({ ...grades, [r.q]: g })} />
-                <span>{g}</span>
-              </label>
-            ))}
-          </div>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="gr-rows">
+        {rows.map((r, i) => (
+          <li className="gr-row" key={r.line}>
+            <fieldset>
+              <legend>{r.line}</legend>
+              <div className="gr-opts">
+                {GRADES.map((g) => (
+                  <label className="gr-opt" key={g}>
+                    <input type="radio" name={`grade-${i}`} value={g} checked={grades[r.line] === g} onChange={() => setGrades({ ...grades, [r.line]: g })} />
+                    <span>{g}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p className="gr-ours"><b>What we&rsquo;d do:</b> {r.ours}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="gr-extras">
+        {extras.map((x) => (
+          <label key={x}>
+            <input type="checkbox" checked={!!checked[x]} onChange={() => setChecked({ ...checked, [x]: !checked[x] })} />
+            <span>{x}</span>
+          </label>
+        ))}
+      </div>
+    </>
   );
 }
 
 export function GradeForm(props) {
   return (
     <SlForm {...props} getCode={getCode} source="/grade (report card mailer)" metaName="Report Card Mailer Form"
-      pickedLabel="Your grades for us (Nick and Jeff will see this)" doneMsg="Got it. We&rsquo;ll call you soon." />
+      pickedLabel="Your grades (Nick and Jeff will see this)" doneMsg="Got it. We&rsquo;ll call you soon." />
   );
 }
