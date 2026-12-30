@@ -1,15 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { setPains, usePains } from "../lib/sl-store";
+import { trackMetaEvent } from "../lib/meta-pixel";
 
 // Client pieces for /relist. The page is general for everyone: no personal codes or greetings.
 
-function send(event) {
+// code: letter code from the mailer QR (/grade only). /relist never sends one.
+function send(event, code) {
   try {
     fetch("/api/second-look/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event }),
+      body: JSON.stringify(code ? { event, code } : { event }),
       keepalive: true,
     }).catch(() => {});
   } catch {}
@@ -84,13 +86,17 @@ export function SlFamiliar({ items }) {
 
 const TIMES = ["Morning", "Afternoon", "Evening", "Anytime"];
 
-export function SlForm({ accessKey, teamEmails = [] }) {
+// The optional props are for /grade; the defaults are what /relist shows.
+export function SlForm({
+  accessKey, teamEmails = [], getCode = () => "", source = "/relist", metaName = "Relist Second Look Form",
+  pickedLabel = "What you checked (Nick and Jeff will see this)", doneMsg = "Got it. We\u2019ll call you at the time you picked.",
+}) {
   const [state, setState] = useState({ kind: "", msg: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const pains = usePains();
   const started = useRef(false);
-  const onStart = () => { if (!started.current) { started.current = true; send("form_started"); } };
+  const onStart = () => { if (!started.current) { started.current = true; send("form_started", getCode()); } };
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -115,7 +121,7 @@ export function SlForm({ accessKey, teamEmails = [] }) {
     const sheet = fetch("/api/second-look/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "", checked: pains.join(" | ") }),
+      body: JSON.stringify({ address: addr, name, phone, bestTime: d.bestTime || "", notes: d.notes || "", checked: pains.join(" | "), ...(getCode() ? { code: getCode() } : {}) }),
     }).catch(() => {});
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
@@ -133,12 +139,12 @@ export function SlForm({ accessKey, teamEmails = [] }) {
           Phone: phone,
           "Best time to call": d.bestTime || "",
           "What they checked": pains.join(" | "),
-          message: `Free "Why didn't it sell?" review request from /relist:\n\n${lines}`,
+          message: `Free "Why didn't it sell?" review request from ${source}:\n\n${lines}`,
         }),
       });
       const out = await res.json();
       if (!out.success) throw new Error(out.message || "Submit failed");
-      trackMetaEvent("Lead", { content_name: "Relist Second Look Form", content_category: "seller_valuation" });
+      trackMetaEvent("Lead", { content_name: metaName, content_category: "seller_valuation" });
       await sheet;
       setDone(true);
     } catch {
@@ -151,7 +157,7 @@ export function SlForm({ accessKey, teamEmails = [] }) {
   if (done) {
     return (
       <div className="form-card wl-form sl-form sl-done" role="status">
-        <p className="sl-done-msg"><b>Got it. We&rsquo;ll call you at the time you picked.</b></p>
+        <p className="sl-done-msg"><b>{doneMsg}</b></p>
       </div>
     );
   }
@@ -185,7 +191,7 @@ export function SlForm({ accessKey, teamEmails = [] }) {
           </fieldset>
           {pains.length > 0 && (
             <div className="field field-full sl-picked">
-              <span className="field-label">What you checked (Nick and Jeff will see this)</span>
+              <span className="field-label">{pickedLabel}</span>
               <ul>{pains.map((x) => <li key={x}>{x}</li>)}</ul>
             </div>
           )}
