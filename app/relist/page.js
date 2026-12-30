@@ -163,7 +163,7 @@ export default function Relist() {
         {showStories && (
           <section className="sp-section wrap" id="stories">
             <h2 className="sp-h2 wl-h2">Homes that came off the market, then sold with us.</h2>
-            <p className="wl-sub">These houses didn&rsquo;t sell the first time. Here&rsquo;s what happened next.</p>
+            <p className="wl-sub">These homes were where yours might be right now. Here&rsquo;s what happened next.</p>
             <div className="sl-stories">
               {stories.map((s) => (
                 <article className="sl-story" key={s.id}>
