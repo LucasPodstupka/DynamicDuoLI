@@ -1,0 +1,26 @@
+/* /grade: report card rows. Everything else reuses /welcome and /relist styles. */
+.gr .gr-top{padding-top:36px}
+.gr-lead a,.gr-call a{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
+.gr-rows{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
+.gr-row{background:var(--bg-3);border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:4px;padding:16px 14px}
+.gr-row fieldset{border:0;margin:0;padding:0;min-width:0}
+.gr-row legend{padding:0;font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.25;color:var(--ink-2)}
+.gr-opts{display:grid;grid-template-columns:repeat(5,1fr) 1.7fr;gap:6px;margin-top:12px;max-width:460px}
+.gr-opt{position:relative;cursor:pointer}
+.gr-opt input{position:absolute;opacity:0;width:1px;height:1px}
+.gr-opt span{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line-2);border-radius:3px;background:#fff;font-size:15px;color:var(--ink);white-space:nowrap}
+.gr-opt input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.gr-opt input:focus-visible+span{outline:2px solid var(--brass);outline-offset:2px}
+.gr-ours{margin:12px 0 0;font-size:15.5px;line-height:1.55;color:var(--ink)}
+.gr-extras{display:grid;gap:4px;margin-top:16px}
+.gr-extras label{display:flex;align-items:center;gap:12px;min-height:46px;font-size:16px;color:var(--ink);cursor:pointer}
+.gr-extras input{width:22px;height:22px;flex:none;accent-color:var(--navy)}
+.gr-call{margin:18px 0 0;font-size:17px;color:var(--ink)}
+.gr-small{margin:22px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+
+/* Minimal header buttons, same as /newyears */
+.topbar-minimal .brand{cursor:default}
+.topbar-direct{display:flex;align-items:center;gap:8px}
+.topbar-direct a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line-2);border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.topbar-direct a:hover{border-color:var(--brass);color:var(--brass)}
+@media(max-width:420px){.topbar-direct a:last-child{display:none}}
