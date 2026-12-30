@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { setPains, usePains } from "../lib/sl-store";
+import { trackMetaEvent } from "../lib/meta-pixel";
 
 // Client pieces for /relist. The page is general for everyone: no personal codes or greetings.
 
