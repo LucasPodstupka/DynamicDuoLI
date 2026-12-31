@@ -3,13 +3,13 @@
   "listings": [
     {
       "mls": "1050377",
-      "status": "Pending",
+      "status": "Sold",
       "address": "2872 Bayview Avenue",
       "town": "Wantagh",
       "county": "Nassau",
       "listPrice": 849999,
-      "soldPrice": null,
-      "soldDate": null,
+      "soldPrice": 900000,
+      "soldDate": "2026-12-29",
       "beds": 4,
       "baths": 3.0,
       "side": "listing",
